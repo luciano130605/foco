@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { LoginForm } from '@/components/screens/Ingreso';
+---
+
+<AppLayout title="Iniciar sesión" bg="tinta" guard="guest">
+  <LoginForm client:load />
+</AppLayout>

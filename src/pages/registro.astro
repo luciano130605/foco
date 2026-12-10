@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { RegisterForm } from '@/components/screens/Ingreso';
+---
+
+<AppLayout title="Crear cuenta" bg="fuego" guard="guest">
+  <RegisterForm client:load />
+</AppLayout>

@@ -1,0 +1,30 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+---
+
+<AppLayout title="Bienvenida" bg="senal" guard="guest">
+  <div class="flex min-h-dvh flex-col px-[22px] pt-6 pb-9">
+    <div class="flex justify-between font-bold">
+      <span>FOCO</span>
+      <span>v1.0</span>
+    </div>
+    <h1 class="display mt-28 text-[120px]">
+      Fo
+      <br />
+      co.
+    </h1>
+    <p class="mt-6 text-[22px] leading-tight font-semibold">
+      Una serie a la vez.
+      <br />
+      Sin vueltas.
+    </p>
+    <div class="mt-auto flex flex-col gap-3 pt-10">
+      <a href="/registro" class="btn bg-tinta text-senal">
+        Crear cuenta
+      </a>
+      <a href="/ingresar" class="btn-outline">
+        Ya tengo cuenta
+      </a>
+    </div>
+  </div>
+</AppLayout>

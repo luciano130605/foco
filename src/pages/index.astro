@@ -1,0 +1,12 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+---
+
+<AppLayout title="Inicio">
+  <script is:inline>
+    location.replace(localStorage.getItem('foco:sesion') ? '/hoy' : '/bienvenida');
+  </script>
+  <noscript>
+    <p class="p-6 font-bold">Foco necesita JavaScript.</p>
+  </noscript>
+</AppLayout>

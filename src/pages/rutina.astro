@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { RoutineScreen } from '@/components/screens/Tabs';
+---
+
+<AppLayout title="Rutina" bg="tinta" tab="rutina">
+  <RoutineScreen client:load />
+</AppLayout>

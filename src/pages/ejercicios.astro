@@ -1,0 +1,8 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { ExercisesScreen } from '@/components/screens/Tabs';
+---
+
+<AppLayout title="Ejercicios" bg="senal" tab="ejercicios">
+  <ExercisesScreen client:load />
+</AppLayout>
