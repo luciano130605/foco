@@ -164,3 +164,27 @@ dialog.sheet[open]::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Foto ampliada de un ejercicio: aparece con un zoom suave sobre un fondo oscuro. */
+dialog.photo-viewer {
+  opacity: 0;
+  scale: 0.92;
+  transition:
+    opacity 0.2s ease,
+    scale 0.2s ease,
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete;
+}
+dialog.photo-viewer[open] {
+  opacity: 1;
+  scale: 1;
+}
+@starting-style {
+  dialog.photo-viewer[open] {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+dialog.photo-viewer::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}

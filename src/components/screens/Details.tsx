@@ -17,7 +17,12 @@ import {
 } from '@/lib/domain/types';
 import { go, latestWeight, useAppData, useQueryParam } from '@/lib/state/hooks';
 import { Icon } from '@/components/ui/Icon';
-import { ExercisePhoto, ExerciseThumb } from '@/components/ui/ExerciseThumb';
+import {
+  ExercisePhoto,
+  ExerciseThumb,
+  PhotoViewer,
+  ThumbButton,
+} from '@/components/ui/ExerciseThumb';
 import { BackButton, Bars, BottomSheet, Loading, Switch } from '@/components/ui/primitives';
 import { fitSize } from '@/components/ui/fit';
 
@@ -421,8 +426,10 @@ function ReplaceExerciseSheet({
     });
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
+  const [zoom, setZoom] = useState<Exercise | null>(null);
   useEffect(() => {
     if (!open) return;
+    setZoom(null);
     setQuery('');
     setMuscle(found ? found.muscle : null);
   }, [open, found]);
@@ -464,19 +471,18 @@ function ReplaceExerciseSheet({
       <MuscleChips value={muscle} onChange={setMuscle} />
       <ul className="mt-2 min-h-0 flex-1 overflow-y-auto">
         {list.slice(0, 60).map((e) => (
-          <li key={e.id}>
+          <li key={e.id} className="flex items-center gap-3 border-t-2 border-current py-2">
+            <ThumbButton exercise={e} onOpen={setZoom} />
             <button
               type="button"
+              aria-label={`Reemplazar por ${e.name}`}
               onClick={() => onPick(e.id)}
-              className="row-line w-full gap-3 py-2 text-left"
+              className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left font-semibold transition-opacity active:opacity-70"
             >
-              <span className="flex min-w-0 items-center gap-3">
-                <ExerciseThumb exercise={e} />
-                <span className="min-w-0">
-                  <span className="block text-base font-bold">{e.name}</span>
-                  <span className="text-[13px] font-medium">
-                    {MUSCLE_LABEL[e.muscle]} · {EQUIPMENT_LABEL[e.equipment]}
-                  </span>
+              <span className="min-w-0">
+                <span className="block text-base font-bold">{e.name}</span>
+                <span className="text-[13px] font-medium">
+                  {MUSCLE_LABEL[e.muscle]} · {EQUIPMENT_LABEL[e.equipment]}
                 </span>
               </span>
               <Icon name="cambiar" size={20} className="shrink-0" />
@@ -494,6 +500,7 @@ function ReplaceExerciseSheet({
           </li>
         )}
       </ul>
+      <PhotoViewer exercise={zoom} onClose={() => setZoom(null)} />
     </BottomSheet>
   );
 }
@@ -517,8 +524,10 @@ function AddExerciseSheet({
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
+  const [zoom, setZoom] = useState<Exercise | null>(null);
   useEffect(() => {
     if (!open) return;
+    setZoom(null);
     setPicked([]);
     setQuery('');
     setMuscle(null);
@@ -550,20 +559,18 @@ function AddExerciseSheet({
         {list.slice(0, 60).map((e) => {
           const on = picked.includes(e.id);
           return (
-            <li key={e.id}>
+            <li key={e.id} className="flex items-center gap-3 border-t-2 border-current py-2">
+              <ThumbButton exercise={e} onOpen={setZoom} />
               <button
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(e.id)}
-                className="row-line w-full gap-3 py-2 text-left"
+                className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left font-semibold transition-opacity active:opacity-70"
               >
-                <span className="flex min-w-0 items-center gap-3">
-                  <ExerciseThumb exercise={e} />
-                  <span className="min-w-0">
-                    <span className="block text-base font-bold">{e.name}</span>
-                    <span className="text-[13px] font-medium">
-                      {MUSCLE_LABEL[e.muscle]} · {EQUIPMENT_LABEL[e.equipment]}
-                    </span>
+                <span className="min-w-0">
+                  <span className="block text-base font-bold">{e.name}</span>
+                  <span className="text-[13px] font-medium">
+                    {MUSCLE_LABEL[e.muscle]} · {EQUIPMENT_LABEL[e.equipment]}
                   </span>
                 </span>
                 <span
@@ -593,6 +600,7 @@ function AddExerciseSheet({
       >
         Agregar {picked.length || ''} {picked.length === 1 ? 'ejercicio' : 'ejercicios'}
       </button>
+      <PhotoViewer exercise={zoom} onClose={() => setZoom(null)} />
     </BottomSheet>
   );
 }

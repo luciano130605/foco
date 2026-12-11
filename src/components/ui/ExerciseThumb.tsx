@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './Icon';
 
 interface Props {
   /** El ejercicio (o nada, si todavía no está en la lista). */
@@ -84,5 +85,79 @@ export function ExercisePhoto({
         className={`size-full object-contain transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
       />
     </div>
+  );
+}
+
+type WithPhoto = { name: string; imageUrl?: string | undefined };
+
+/**
+ * Foto chica que se puede tocar para verla grande (buscadores de agregar y reemplazar).
+ * Si el ejercicio no tiene foto queda como una miniatura común, sin botón.
+ */
+export function ThumbButton<T extends WithPhoto>({
+  exercise,
+  onOpen,
+  size = 44,
+}: {
+  exercise: T;
+  onOpen: (e: T) => void;
+  size?: number;
+}) {
+  if (!exercise.imageUrl) return <ExerciseThumb exercise={exercise} size={size} />;
+  return (
+    <button
+      type="button"
+      aria-label={`Ver foto de ${exercise.name}`}
+      onClick={() => onOpen(exercise)}
+      className="shrink-0 rounded-xl transition-transform active:scale-95"
+    >
+      <ExerciseThumb exercise={exercise} size={size} />
+    </button>
+  );
+}
+
+/** Foto en grande arriba de todo. Se cierra tocando afuera, con la X o con Escape. */
+export function PhotoViewer({
+  exercise,
+  onClose,
+}: {
+  exercise: WithPhoto | null;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  // Se guarda la última foto para que no desaparezca mientras se cierra.
+  const [shown, setShown] = useState<WithPhoto | null>(exercise);
+  useEffect(() => {
+    if (exercise) setShown(exercise);
+    const d = ref.current;
+    if (!d) return;
+    if (exercise && !d.open) d.showModal();
+    if (!exercise && d.open) d.close();
+  }, [exercise]);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={shown ? `Foto de ${shown.name}` : 'Foto'}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="photo-viewer m-auto w-[min(92vw,430px)] bg-transparent p-0"
+    >
+      {shown && (
+        <div className="bg-tiza text-tinta rounded-[28px] p-3">
+          <div className="flex items-center justify-between gap-3 px-2 pb-2">
+            <p className="min-w-0 text-base font-bold">{shown.name}</p>
+            <button
+              type="button"
+              aria-label="Cerrar foto"
+              onClick={onClose}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-current"
+            >
+              <Icon name="cerrar" size={16} strokeWidth={2.6} />
+            </button>
+          </div>
+          <ExercisePhoto exercise={shown} />
+        </div>
+      )}
+    </dialog>
   );
 }
