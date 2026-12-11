@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { auth, repo } from '@/lib/data';
 import { dayTitle, toISODate, weekdayOf } from '@/lib/domain/dates';
 import { int, kg, minutesLabel, repsLabel, volumeLabel, weightLabel } from '@/lib/domain/format';
@@ -29,6 +29,9 @@ import { ExerciseThumb } from '@/components/ui/ExerciseThumb';
 import { Bars, BottomSheet, ConfirmSheet, Loading } from '@/components/ui/primitives';
 import { ImportLinkSheet, ShareSheet } from '@/components/screens/Share';
 import { fitSize } from '@/components/ui/fit';
+import { BrandIcon } from '@/components/ui/BrandIcon';
+import { listConnections } from '@/lib/data/connections';
+import { ASSISTANT_LABEL, assistantStatuses, type Connection } from '@/lib/domain/connections';
 
 const exerciseOf = (exercises: Exercise[], id: string) => exercises.find((e) => e.id === id);
 const nameOf = (exercises: Exercise[], id: string) => exerciseOf(exercises, id)?.name ?? id;
@@ -579,6 +582,56 @@ function CreateExerciseSheet({
 /* ===================== CUENTA ===================== */
 const REST_OPTIONS = [60, 90, 120, 150, 180];
 
+/** Claude y ChatGPT: si están conectados a la cuenta por el conector de Foco. */
+function AssistantsCard() {
+  const [list, setList] = useState<Connection[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    listConnections()
+      .then((l) => alive && setList(l))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const statuses = list ? assistantStatuses(list, new Date()) : null;
+  return (
+    <section className="mt-7" aria-labelledby="asistentes">
+      <h2 id="asistentes" className="eyebrow opacity-70">
+        Asistentes conectados
+      </h2>
+      <ul className="mt-2">
+        {(['claude', 'chatgpt'] as const).map((a, i) => {
+          const st = statuses?.[i];
+          return (
+            <li key={a} className="row-line py-3 text-[15px]">
+              <span className="flex items-center gap-3">
+                <span className="bg-gris flex size-9 items-center justify-center rounded-full">
+                  <BrandIcon assistant={a} size={20} />
+                </span>
+                <span className="font-semibold">{ASSISTANT_LABEL[a]}</span>
+              </span>
+              <span className="flex items-center gap-2 text-sm font-medium">
+                {st && (
+                  <span
+                    aria-hidden="true"
+                    className={`size-2.5 rounded-full ${st.connected ? 'bg-senal' : 'bg-tiza/30'}`}
+                  />
+                )}
+                <span className={st?.connected ? '' : 'opacity-70'}>
+                  {st ? st.detail : failed ? 'Sin conexión' : 'Revisando…'}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function AccountScreen() {
   const { data, reload } = useAppData();
   const [confirm, setConfirm] = useState<'salir' | 'borrar' | null>(null);
@@ -688,6 +741,7 @@ export function AccountScreen() {
           {notice}
         </p>
       )}
+      <AssistantsCard />
       <ul className="mt-6">
         {menu.map((m) => (
           <li key={m.label}>
