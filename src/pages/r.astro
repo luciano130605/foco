@@ -1,0 +1,12 @@
+---
+import AppLayout from '@/layouts/AppLayout.astro';
+import { SharedRoutineScreen } from '@/components/screens/Share';
+---
+
+<AppLayout
+  title="Rutina compartida"
+  bg="senal"
+  description="Te pasaron una rutina de Foco. Abrila para ver los ejercicios y sumarla a tu semana."
+>
+  <SharedRoutineScreen client:load />
+</AppLayout>

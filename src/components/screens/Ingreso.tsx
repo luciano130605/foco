@@ -7,6 +7,7 @@ import { kg } from '@/lib/domain/format';
 import { buildRoutine, DAY_OPTIONS, TEMPLATES } from '@/lib/domain/routine';
 import type { Profile } from '@/lib/domain/types';
 import { go, latestWeight, useQueryParam } from '@/lib/state/hooks';
+import { afterLoginPath } from '@/lib/data/shares';
 import { BackButton, Dots, Stepper } from '@/components/ui/primitives';
 
 function ErrorText({ message }: { message: string | null }) {
@@ -35,7 +36,8 @@ export function LoginForm() {
     setError(null);
     try {
       await auth.login(email, password);
-      go('/hoy');
+      // Si venía de un link de rutina compartida, vuelve a él.
+      go(afterLoginPath('/hoy'));
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -123,7 +125,7 @@ export function RegisterForm() {
       await auth.register(name.trim(), email, password);
       const profile = await repo.getProfile();
       // Si ya tenía datos en el celu (versión sin cuenta), se subieron y sigue de largo.
-      go(profile?.heightCm ? '/hoy' : '/onboarding/datos');
+      go(profile?.heightCm ? afterLoginPath('/hoy') : '/onboarding/datos');
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -289,7 +291,7 @@ export function DaysForm() {
 
   async function save() {
     await repo.saveRoutine(buildRoutine(days));
-    go(changing ? '/rutina' : '/hoy');
+    go(changing ? '/rutina' : afterLoginPath('/hoy'));
   }
 
   return (

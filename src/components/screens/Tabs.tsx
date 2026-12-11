@@ -27,6 +27,7 @@ import { useInstall } from '@/lib/state/install';
 import { Icon } from '@/components/ui/Icon';
 import { ExerciseThumb } from '@/components/ui/ExerciseThumb';
 import { Bars, BottomSheet, ConfirmSheet, Loading } from '@/components/ui/primitives';
+import { ImportLinkSheet, ShareSheet } from '@/components/screens/Share';
 import { fitSize } from '@/components/ui/fit';
 
 const exerciseOf = (exercises: Exercise[], id: string) => exercises.find((e) => e.id === id);
@@ -177,8 +178,9 @@ export function TodayScreen() {
 /* ===================== RUTINA ===================== */
 export function RoutineScreen() {
   const { data } = useAppData();
+  const [sheet, setSheet] = useState<'compartir' | 'importar' | null>(null);
   if (!data) return <Loading />;
-  const { routine, sessions } = data;
+  const { routine, sessions, exercises, profile } = data;
   const status = weekStatus(routine, sessions, new Date());
 
   return (
@@ -216,6 +218,31 @@ export function RoutineScreen() {
         })}
       </ul>
       <p className="mt-4 text-sm opacity-70">Tocá un día para editarlo.</p>
+      <div className="mt-6 grid grid-cols-2 gap-3 pb-4">
+        <button
+          type="button"
+          className="btn bg-senal text-tinta h-14 text-base"
+          disabled={routine.days.length === 0}
+          onClick={() => setSheet('compartir')}
+        >
+          Compartir
+        </button>
+        <button
+          type="button"
+          className="btn-outline h-14 text-base"
+          onClick={() => setSheet('importar')}
+        >
+          Importar
+        </button>
+      </div>
+      <ShareSheet
+        open={sheet === 'compartir'}
+        onClose={() => setSheet(null)}
+        routine={routine}
+        exercises={exercises}
+        firstName={profile.name.trim().split(/\s+/)[0] ?? ''}
+      />
+      <ImportLinkSheet open={sheet === 'importar'} onClose={() => setSheet(null)} />
     </div>
   );
 }
