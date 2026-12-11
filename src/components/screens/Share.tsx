@@ -335,6 +335,7 @@ export function SharedRoutineScreen() {
     getShare(id).then(setShare, (e) =>
       setError(networkError(e, 'No se pudo abrir el link. Probá de nuevo.')),
     );
+    return undefined;
   }, [id]);
 
   if (error)
