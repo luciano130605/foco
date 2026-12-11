@@ -187,9 +187,22 @@ export function RoutineScreen() {
     <div className="px-[22px] pt-6">
       <div className="flex items-center justify-between">
         <h1 className="eyebrow text-senal">Mi rutina</h1>
-        <a href="/onboarding/semana?cambiar" className="text-sm font-bold underline">
-          Cambiar
-        </a>
+        <div className="flex items-center gap-4 text-sm font-bold">
+          <button
+            type="button"
+            className="underline disabled:opacity-40"
+            disabled={routine.days.length === 0}
+            onClick={() => setSheet('compartir')}
+          >
+            Compartir
+          </button>
+          <button type="button" className="underline" onClick={() => setSheet('importar')}>
+            Importar
+          </button>
+          <a href="/onboarding/semana?cambiar" className="underline">
+            Cambiar
+          </a>
+        </div>
       </div>
       <p className="display mt-4 text-[58px]">{routine.days.length} días.</p>
       <p className="mt-2.5 mb-4 text-[15px] opacity-80">
@@ -218,23 +231,6 @@ export function RoutineScreen() {
         })}
       </ul>
       <p className="mt-4 text-sm opacity-70">Tocá un día para editarlo.</p>
-      <div className="mt-6 grid grid-cols-2 gap-3 pb-4">
-        <button
-          type="button"
-          className="btn bg-senal text-tinta h-14 text-base"
-          disabled={routine.days.length === 0}
-          onClick={() => setSheet('compartir')}
-        >
-          Compartir
-        </button>
-        <button
-          type="button"
-          className="btn-outline h-14 text-base"
-          onClick={() => setSheet('importar')}
-        >
-          Importar
-        </button>
-      </div>
       <ShareSheet
         open={sheet === 'compartir'}
         onClose={() => setSheet(null)}
