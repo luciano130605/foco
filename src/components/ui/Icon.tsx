@@ -14,6 +14,7 @@ const PATHS = {
   arriba: 'M12 19V5M5 12l7-7 7 7',
   abajo: 'M12 5v14M19 12l-7 7-7-7',
   flecha: 'M5 12h14M13 6l6 6-6 6',
+  cambiar: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   play: 'M7 4.5v15l12-7.5z',
 } as const;
 

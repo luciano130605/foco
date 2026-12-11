@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 
 import { repo } from '@/lib/data';
 import { relativeDay, toISODate } from '@/lib/domain/dates';
 import { kg, repsLabel, weightLabel } from '@/lib/domain/format';
+import { replacementsFor } from '@/lib/domain/replace';
 import { exerciseTimeline, finishedSessions, personalBests, setsOf } from '@/lib/domain/stats';
 import {
   EQUIPMENT_LABEL,
@@ -131,6 +132,9 @@ export function DayEditor() {
   const [isRest, setIsRest] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
+  // Índice del ejercicio a reemplazar; se guarda aparte para que la hoja no se vacíe mientras se cierra.
+  const [replaceIdx, setReplaceIdx] = useState(0);
+  const [replacing, setReplacing] = useState(false);
 
   // useLayoutEffect: se arma el día antes de pintar, así no aparece el "…" un instante.
   useLayoutEffect(() => {
@@ -272,6 +276,17 @@ export function DayEditor() {
                       <Icon name="cerrar" size={16} />
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-current"
+                    onClick={() => {
+                      setReplaceIdx(i);
+                      setReplacing(true);
+                    }}
+                  >
+                    <Icon name="cambiar" size={18} />
+                    Reemplazar por otro ejercicio
+                  </button>
                 </div>
               )}
             </li>
@@ -287,6 +302,18 @@ export function DayEditor() {
       <button className="mt-auto pt-8 text-sm font-bold underline" onClick={() => void save(true)}>
         Hacer de este día un descanso
       </button>
+      <ReplaceExerciseSheet
+        open={replacing}
+        onClose={() => setReplacing(false)}
+        planned={day.exercises[replaceIdx]}
+        exercises={data.exercises}
+        exclude={day.exercises.map((e) => e.exerciseId)}
+        onPick={(exerciseId) => {
+          // Conserva series y repeticiones: solo cambia el ejercicio.
+          patch(replaceIdx, { exerciseId });
+          setReplacing(false);
+        }}
+      />
       <AddExerciseSheet
         open={adding}
         onClose={() => setAdding(false)}
@@ -336,6 +363,125 @@ function MiniStepper({
         +
       </button>
     </span>
+  );
+}
+
+/* ===================== REEMPLAZAR EJERCICIO ===================== */
+const MUSCLES = Object.keys(MUSCLE_LABEL) as MuscleGroup[];
+
+function ReplaceExerciseSheet({
+  open,
+  onClose,
+  planned,
+  exercises,
+  exclude,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  planned: PlannedExercise | undefined;
+  exercises: Exercise[];
+  exclude: string[];
+  onPick: (id: string) => void;
+}) {
+  const found = planned && exercises.find((e) => e.id === planned.exerciseId);
+  const current: Exercise | undefined =
+    found ??
+    (planned && {
+      id: planned.exerciseId,
+      name: planned.exerciseId,
+      muscle: 'core',
+      equipment: 'cuerpo',
+      custom: true,
+    });
+  const [query, setQuery] = useState('');
+  const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    setQuery('');
+    setMuscle(found ? found.muscle : null);
+  }, [open, found]);
+  const q = useDeferredValue(query);
+  const list = useMemo(
+    () => (current ? replacementsFor(current, exercises, { exclude, query: q, muscle }) : []),
+    [current, exercises, exclude, q, muscle],
+  );
+
+  return (
+    <BottomSheet open={open} onClose={onClose} title="Reemplazar ejercicio">
+      <p className="eyebrow">Reemplazar</p>
+      {current && planned && (
+        <div className="mt-3 flex items-center gap-3">
+          <ExerciseThumb exercise={found} size={44} />
+          <span className="min-w-0">
+            <span className="block text-base font-bold">{current.name}</span>
+            <span className="text-[13px] font-medium">
+              Mantiene {planned.sets} × {repsLabel(planned.reps)}
+            </span>
+          </span>
+        </div>
+      )}
+      <label className="bg-tiza mt-4 flex h-[52px] shrink-0 items-center gap-2.5 rounded-full px-4">
+        <Icon name="buscar" size={18} />
+        <span className="sr-only">Buscar por nombre o músculo</span>
+        <input
+          type="search"
+          placeholder="Nombre o músculo"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            // Al buscar se mira todo el catálogo; el mismo músculo sigue primero.
+            if (e.target.value.trim()) setMuscle(null);
+          }}
+          className="w-full bg-transparent font-semibold outline-none"
+        />
+      </label>
+      <div className="-mx-[22px] mt-3 flex shrink-0 gap-2 overflow-x-auto px-[22px] pb-1 text-[13px] font-bold">
+        {[null, ...MUSCLES].map((m) => (
+          <button
+            key={m ?? 'todos'}
+            type="button"
+            aria-pressed={muscle === m}
+            onClick={() => setMuscle(m)}
+            className={`shrink-0 rounded-full px-3 py-2 uppercase ${muscle === m ? 'bg-tinta text-fuego' : 'border-2 border-current'}`}
+          >
+            {m ? MUSCLE_LABEL[m] : 'Todos'}
+          </button>
+        ))}
+      </div>
+      <ul className="mt-2 min-h-0 flex-1 overflow-y-auto">
+        {list.slice(0, 60).map((e) => (
+          <li key={e.id}>
+            <button
+              type="button"
+              onClick={() => onPick(e.id)}
+              className="row-line w-full gap-3 py-2 text-left"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <ExerciseThumb exercise={e} />
+                <span className="min-w-0">
+                  <span className="block text-base font-bold">{e.name}</span>
+                  <span className="text-[13px] font-medium">
+                    {MUSCLE_LABEL[e.muscle]} · {EQUIPMENT_LABEL[e.equipment]}
+                  </span>
+                </span>
+              </span>
+              <Icon name="cambiar" size={20} className="shrink-0" />
+            </button>
+          </li>
+        ))}
+        {list.length === 0 && (
+          <li className="py-3 text-sm font-semibold">
+            No hay otros ejercicios así. Probá con otro músculo o buscá por nombre.
+          </li>
+        )}
+        {list.length > 60 && (
+          <li className="py-3 text-sm font-semibold">
+            Hay {list.length - 60} más: buscá por nombre.
+          </li>
+        )}
+      </ul>
+    </BottomSheet>
   );
 }
 
