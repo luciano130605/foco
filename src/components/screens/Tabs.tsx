@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { auth, repo } from '@/lib/data';
 import { dayTitle, toISODate, weekdayOf } from '@/lib/domain/dates';
 import { int, kg, minutesLabel, repsLabel, volumeLabel, weightLabel } from '@/lib/domain/format';
@@ -25,11 +25,12 @@ import {
 import { go, latestWeight, useAppData, useExerciseSync, useSyncState } from '@/lib/state/hooks';
 import { useInstall } from '@/lib/state/install';
 import { Icon } from '@/components/ui/Icon';
+import { ExerciseThumb } from '@/components/ui/ExerciseThumb';
 import { Bars, BottomSheet, ConfirmSheet, Loading } from '@/components/ui/primitives';
 import { fitSize } from '@/components/ui/fit';
 
-const nameOf = (exercises: Exercise[], id: string) =>
-  exercises.find((e) => e.id === id)?.name ?? id;
+const exerciseOf = (exercises: Exercise[], id: string) => exercises.find((e) => e.id === id);
+const nameOf = (exercises: Exercise[], id: string) => exerciseOf(exercises, id)?.name ?? id;
 const isBody = (exercises: Exercise[], id: string) =>
   exercises.find((e) => e.id === id)?.equipment === 'cuerpo';
 
@@ -146,9 +147,12 @@ export function TodayScreen() {
         {shown.exercises.slice(0, 3).map((e) => {
           const last = bestSet(lastPerformance(e.exerciseId, sessions));
           return (
-            <li key={e.exerciseId} className="row-line py-2.5 text-[15px]">
-              <span>{nameOf(exercises, e.exerciseId)}</span>
-              <span>
+            <li key={e.exerciseId} className="row-line gap-3 py-2 text-[15px]">
+              <span className="flex min-w-0 items-center gap-3">
+                <ExerciseThumb exercise={exerciseOf(exercises, e.exerciseId)} size={40} />
+                <span className="min-w-0 truncate">{nameOf(exercises, e.exerciseId)}</span>
+              </span>
+              <span className="shrink-0">
                 {e.sets} × {repsLabel(e.reps)}
                 {last && ` · ${weightLabel(last.weightKg, isBody(exercises, e.exerciseId))}`}
               </span>
@@ -347,13 +351,18 @@ export function ExercisesScreen() {
   const [creating, setCreating] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const sync = useExerciseSync(() => void reload());
+  // La búsqueda filtra ~1000 ejercicios: se deja que el teclado responda primero.
+  const q = useDeferredValue(query.trim().toLowerCase());
+  const bests = useMemo(() => personalBests(data?.sessions ?? []), [data?.sessions]);
+  const list = useMemo(
+    () =>
+      (data?.exercises ?? []).filter(
+        (e) => (!muscle || e.muscle === muscle) && (!q || e.name.toLowerCase().includes(q)),
+      ),
+    [data?.exercises, muscle, q],
+  );
   if (!data) return <Loading />;
 
-  const bests = personalBests(data.sessions);
-  const q = query.trim().toLowerCase();
-  const list = data.exercises.filter(
-    (e) => (!muscle || e.muscle === muscle) && (!q || e.name.toLowerCase().includes(q)),
-  );
   const syncLabel = sync.progress
     ? `Bajando ejercicios… ${sync.progress.total ? `${sync.progress.done} de ${sync.progress.total}` : ''}`
     : (sync.error ??
@@ -433,17 +442,7 @@ export function ExercisesScreen() {
                 className="row-line gap-3 py-2 text-[15px]"
               >
                 <span className="flex min-w-0 items-center gap-3">
-                  <span className="bg-tiza size-11 shrink-0 overflow-hidden rounded-xl">
-                    {e.imageUrl && (
-                      <img
-                        src={e.imageUrl}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="size-full object-contain"
-                      />
-                    )}
-                  </span>
+                  <ExerciseThumb exercise={e} />
                   <span className="min-w-0">
                     <span className="block truncate">{e.name}</span>
                     <span className="block text-xs font-medium opacity-70">

@@ -135,6 +135,23 @@ describe('sincronización con el servidor', () => {
     expect(await d.repo.pendingCount()).toBe(0);
   });
 
+  it('avisa cuando cambian los datos del celu (para descartar la copia en memoria)', async () => {
+    const server = fakeServer();
+    const d = device(server);
+    await d.auth.register('Luciano', 'l@m.com', '12345678');
+    let changes = 0;
+    const off = d.repo.onChange(() => changes++);
+    await d.repo.saveRoutine({ days: [] });
+    await d.repo.saveSession(session('s1'));
+    await d.repo.deleteSession('s1');
+    expect(changes).toBe(3);
+    await d.repo.getRoutine();
+    expect(changes).toBe(3);
+    await d.auth.logout();
+    expect(changes).toBe(4);
+    off();
+  });
+
   it('sin internet guarda en el celu, junta los cambios y los sube al volver', async () => {
     const server = fakeServer();
     const d = device(server);

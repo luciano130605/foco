@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import { ClientRouter } from 'astro:transitions';
 import TabBar, { type TabKey } from '@/components/TabBar.astro';
 
 type Bg = 'senal' | 'fuego' | 'tinta' | 'tiza';
@@ -61,7 +62,9 @@ const text = bg === 'tinta' ? 'text-tiza' : 'text-tinta';
     <meta name="twitter:title" content="Foco · Una serie a la vez" />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    {guard === 'guest' && <script is:inline>
+    <!-- Cambio de pantalla sin recargar: el JS y los datos quedan en memoria y hay fundido. -->
+    <ClientRouter />
+    {guard === 'guest' && <script is:inline data-astro-rerun>
       if (localStorage.getItem('foco:sesion')) location.replace('/hoy');
     </script>}
   </head>

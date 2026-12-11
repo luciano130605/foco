@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { navigate } from 'astro:transitions/client';
 import { Icon } from './Icon';
 
 /** Botón circular de volver. Si no hay historial, va a `fallback`. */
@@ -8,7 +9,7 @@ export function BackButton({ fallback = '/hoy' }: { fallback?: string }) {
       type="button"
       aria-label="Volver"
       className="-ml-2.5 flex size-11 items-center justify-center rounded-full"
-      onClick={() => (history.length > 1 ? history.back() : location.assign(fallback))}
+      onClick={() => (history.length > 1 ? history.back() : void navigate(fallback))}
     >
       <Icon name="atras" />
     </button>
@@ -177,7 +178,7 @@ export function BottomSheet({
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-[430px] bg-transparent p-0 backdrop:bg-black/55"
+      className="sheet mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-[430px] bg-transparent p-0"
     >
       <div
         className={`flex max-h-[88dvh] flex-col rounded-t-[34px] px-[22px] pt-3.5 pb-8 ${className}`}
@@ -258,7 +259,7 @@ export function ConfirmSheet({
 export function Loading({ className = '' }: { className?: string }) {
   return (
     <div className={`flex min-h-dvh items-center justify-center ${className}`} aria-busy="true">
-      <p className="display text-5xl opacity-30">…</p>
+      <p className="loading-late display text-5xl opacity-30">…</p>
     </div>
   );
 }

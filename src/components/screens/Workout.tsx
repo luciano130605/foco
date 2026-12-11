@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { repo } from '@/lib/data';
 import { toISODate, weekdayOf } from '@/lib/domain/dates';
 import { clock, kg, minutesLabel, repsLabel, volumeLabel, weightLabel } from '@/lib/domain/format';
@@ -17,6 +17,7 @@ import {
 import type { Exercise, WorkoutSession } from '@/lib/domain/types';
 import { COLORS, go, useAppData, usePageColor, useQueryParam } from '@/lib/state/hooks';
 import { Icon } from '@/components/ui/Icon';
+import { ExercisePhoto, ExerciseThumb } from '@/components/ui/ExerciseThumb';
 import { BottomSheet, CloseButton, ConfirmSheet, Dots, Loading } from '@/components/ui/primitives';
 import { fitSize } from '@/components/ui/fit';
 
@@ -72,8 +73,8 @@ export function WorkoutScreen() {
   usePageColor(PHASE_COLOR[phase]);
   useWakeLock(phase !== 'plan' && phase !== 'done');
 
-  // Arranque: retomar un entreno a medias o preparar el de hoy.
-  useEffect(() => {
+  // Arranque: retomar un entreno a medias o preparar el de hoy (antes de pintar).
+  useLayoutEffect(() => {
     if (!data || started.current) return;
     started.current = true;
     const active = data.sessions.find((s) => s.finishedAt === null);
@@ -106,8 +107,8 @@ export function WorkoutScreen() {
     [data],
   );
 
-  // Valores sugeridos para la serie actual.
-  useEffect(() => {
+  // Valores sugeridos para la serie actual (antes de pintar, para que no salte el número).
+  useLayoutEffect(() => {
     if (!data || !session || phase !== 'set') return;
     const planned = session.plan[cursor.ex];
     if (!planned) return;
@@ -224,7 +225,7 @@ export function WorkoutScreen() {
   /* ---------- 1. El plan ---------- */
   if (phase === 'plan') {
     return (
-      <div className="text-tinta flex min-h-dvh flex-col px-[22px] pt-5 pb-9">
+      <div key="plan" className="enter text-tinta flex min-h-dvh flex-col px-[22px] pt-5 pb-9">
         <a href="/hoy" className="flex items-center gap-2 font-bold">
           <Icon name="atras" /> Volver
         </a>
@@ -237,12 +238,13 @@ export function WorkoutScreen() {
             const last = bestSet(lastPerformance(p.exerciseId, data.sessions));
             const e = exercise(p.exerciseId);
             return (
-              <li key={p.exerciseId + i} className="row-line py-2.5 text-[15px]">
-                <span>
-                  <span className="opacity-55">{String(i + 1).padStart(2, '0')}</span>&nbsp;&nbsp;
-                  {e?.name}
+              <li key={p.exerciseId + i} className="row-line gap-3 py-2 text-[15px]">
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="w-5 shrink-0 opacity-55">{String(i + 1).padStart(2, '0')}</span>
+                  <ExerciseThumb exercise={e} size={40} />
+                  <span className="min-w-0">{e?.name}</span>
                 </span>
-                <span>
+                <span className="shrink-0">
                   {p.sets} × {repsLabel(p.reps)}
                   {last && ` · ${weightLabel(last.weightKg, e?.equipment === 'cuerpo')} kg`}
                 </span>
@@ -264,7 +266,7 @@ export function WorkoutScreen() {
   if (phase === 'done') {
     const top = records[0];
     return (
-      <div className="text-tinta flex min-h-dvh flex-col px-[22px] pt-7 pb-9">
+      <div key="done" className="enter text-tinta flex min-h-dvh flex-col px-[22px] pt-7 pb-9">
         <p className="eyebrow mt-6">Terminaste</p>
         <h1 className="display mt-2.5 text-[96px]">
           Bien
@@ -311,9 +313,9 @@ export function WorkoutScreen() {
       (e) => e.muscle === current.muscle && e.id !== current.id,
     );
     return (
-      <div className="text-tinta flex min-h-dvh flex-col pb-9">
+      <div key={`next-${cursor.ex}`} className="enter text-tinta flex min-h-dvh flex-col pb-9">
         {header}
-        <div className="px-[22px] pt-16">
+        <div className="px-[22px] pt-10">
           <p className="eyebrow">
             Ejercicio {cursor.ex + 1} de {session.plan.length}
           </p>
@@ -324,6 +326,7 @@ export function WorkoutScreen() {
             {planned.sets} series de {repsLabel(planned.reps)}
             {last.length > 0 && ` · la última vez ${weightLabel(bestSet(last)!.weightKg, body)} kg`}
           </p>
+          <ExercisePhoto exercise={current} className="mt-5 max-h-[34dvh]" />
         </div>
         <div className="mt-auto flex flex-col gap-3 px-[22px] pt-8">
           <div className="flex gap-2.5">
@@ -347,11 +350,14 @@ export function WorkoutScreen() {
             {alternatives.map((e) => (
               <li key={e.id}>
                 <button
-                  className="row-line w-full py-3 text-left"
+                  className="row-line w-full gap-3 py-2 text-left"
                   onClick={() => void swapExercise(e.id)}
                 >
-                  <span>{e.name}</span>
-                  <Icon name="flecha" />
+                  <span className="flex min-w-0 items-center gap-3">
+                    <ExerciseThumb exercise={e} />
+                    <span className="min-w-0">{e.name}</span>
+                  </span>
+                  <Icon name="flecha" className="shrink-0" />
                 </button>
               </li>
             ))}
@@ -370,6 +376,7 @@ export function WorkoutScreen() {
         restEnd={restEnd}
         setRestEnd={setRestEnd}
         vibrate={data.settings.reminders.restEnd}
+        nextExercise={current}
         nextTitle={
           cursor.set === 0
             ? current.name
@@ -393,17 +400,23 @@ export function WorkoutScreen() {
   const weightText = body ? weightLabel(draft.weight, true) : kg(draft.weight);
   const size = weightText.length <= 2 ? 150 : weightText.length === 3 ? 124 : 100;
   return (
-    <div className="text-tinta flex min-h-dvh flex-col pb-9">
+    <div
+      key={`set-${cursor.ex}-${cursor.set}`}
+      className="enter text-tinta flex min-h-dvh flex-col pb-9"
+    >
       {header}
-      <div className="px-[22px] pt-7">
-        <p className="eyebrow">
-          {current.name} · serie {cursor.set + 1} de {planned.sets}
-        </p>
-        <p className="mt-1.5 text-[15px]">
-          {prevSet
-            ? `La última vez: ${weightLabel(prevSet.weightKg, body)} × ${prevSet.reps}`
-            : 'Primera vez: arrancá cómodo.'}
-        </p>
+      <div className="flex items-center gap-3.5 px-[22px] pt-7">
+        <ExerciseThumb exercise={current} size={52} />
+        <div className="min-w-0">
+          <p className="eyebrow">
+            {current.name} · serie {cursor.set + 1} de {planned.sets}
+          </p>
+          <p className="mt-1.5 text-[15px]">
+            {prevSet
+              ? `La última vez: ${weightLabel(prevSet.weightKg, body)} × ${prevSet.reps}`
+              : 'Primera vez: arrancá cómodo.'}
+          </p>
+        </div>
       </div>
       <div className="mt-6 text-center">
         <p className="display normal-case" style={{ fontSize: size }} aria-live="polite">
@@ -464,6 +477,7 @@ function RestView({
   restEnd,
   setRestEnd,
   vibrate,
+  nextExercise,
   nextTitle,
   nextSub,
   onReady,
@@ -473,6 +487,7 @@ function RestView({
   restEnd: number;
   setRestEnd: (fn: (v: number) => number) => void;
   vibrate: boolean;
+  nextExercise: Exercise;
   nextTitle: string;
   nextSub: string;
   onReady: () => void;
@@ -496,7 +511,7 @@ function RestView({
   const pct = Math.min(100, Math.max(0, 100 - ((restEnd - now) / total) * 100));
 
   return (
-    <div className="text-tiza flex min-h-dvh flex-col pb-9">
+    <div className="enter text-tiza flex min-h-dvh flex-col pb-9">
       {header}
       <div className="px-[22px] pt-14 text-center">
         <p className="eyebrow text-senal">{left === 0 ? '¡Dale!' : 'Descansá'}</p>
@@ -524,10 +539,13 @@ function RestView({
           +15
         </button>
       </div>
-      <div className="bg-fuego text-tinta mx-[22px] mt-auto rounded-3xl px-5 py-4">
-        <p className="eyebrow">Lo que sigue</p>
-        <p className="display mt-2 text-[40px] leading-none normal-case">{nextTitle}</p>
-        <p className="mt-1.5 font-semibold">{nextSub}</p>
+      <div className="bg-fuego text-tinta mx-[22px] mt-auto flex items-center gap-4 rounded-3xl px-5 py-4">
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow">Lo que sigue</p>
+          <p className="display mt-2 text-[40px] leading-none normal-case">{nextTitle}</p>
+          <p className="mt-1.5 font-semibold">{nextSub}</p>
+        </div>
+        <ExerciseThumb exercise={nextExercise} size={64} className="rounded-2xl" />
       </div>
       <button className="btn bg-tiza text-tinta mx-[22px] mt-4 w-auto" onClick={onReady}>
         Ya estoy listo

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { repo } from '@/lib/data';
 import { relativeDay, toISODate } from '@/lib/domain/dates';
 import { kg, repsLabel, weightLabel } from '@/lib/domain/format';
@@ -7,6 +7,7 @@ import {
   EQUIPMENT_LABEL,
   MUSCLE_LABEL,
   WEEKDAY_LONG,
+  type Exercise,
   type MuscleGroup,
   type PlannedExercise,
   type RoutineDay,
@@ -15,6 +16,7 @@ import {
 } from '@/lib/domain/types';
 import { go, latestWeight, useAppData, useQueryParam } from '@/lib/state/hooks';
 import { Icon } from '@/components/ui/Icon';
+import { ExercisePhoto, ExerciseThumb } from '@/components/ui/ExerciseThumb';
 import { BackButton, Bars, BottomSheet, Loading, Switch } from '@/components/ui/primitives';
 import { fitSize } from '@/components/ui/fit';
 
@@ -50,13 +52,7 @@ export function ExerciseDetail() {
       <h1 className="display mt-2.5" style={{ fontSize: fitSize(ex.name + '.', 60) }}>
         {ex.name}.
       </h1>
-      {ex.imageUrl && (
-        <img
-          src={ex.imageUrl}
-          alt={`Cómo se hace: ${ex.name}`}
-          className="bg-tiza mt-5 aspect-[4/3] w-full rounded-3xl object-contain"
-        />
-      )}
+      <ExercisePhoto exercise={ex} className="mt-5" />
       <div className="bg-senal text-tinta mt-6 flex items-end justify-between rounded-3xl px-[18px] py-4">
         <div>
           <p className="eyebrow">Tu récord</p>
@@ -136,7 +132,8 @@ export function DayEditor() {
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
+  // useLayoutEffect: se arma el día antes de pintar, así no aparece el "…" un instante.
+  useLayoutEffect(() => {
     if (!data || dParam === null) return;
     const found = data.routine.days.find((d) => d.weekday === weekday);
     setIsRest(!found);
@@ -144,7 +141,8 @@ export function DayEditor() {
   }, [data, dParam, weekday]);
 
   if (!data || !day) return <Loading />;
-  const name = (id: string) => data.exercises.find((e) => e.id === id)?.name ?? id;
+  const find = (id: string) => data.exercises.find((e) => e.id === id);
+  const name = (id: string) => find(id)?.name ?? id;
 
   const update = (exercises: PlannedExercise[]) => setDay({ ...day, exercises });
   const move = (i: number, dir: -1 | 1) => {
@@ -225,10 +223,13 @@ export function DayEditor() {
                 type="button"
                 aria-expanded={expanded}
                 onClick={() => setOpen(expanded ? null : i)}
-                className="flex w-full items-center justify-between py-3 text-left text-[15px] font-semibold"
+                className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-[15px] font-semibold"
               >
-                <span>{name(e.exerciseId)}</span>
-                <span className="font-bold">
+                <span className="flex min-w-0 items-center gap-3">
+                  <ExerciseThumb exercise={find(e.exerciseId)} size={44} />
+                  <span className="min-w-0">{name(e.exerciseId)}</span>
+                </span>
+                <span className="shrink-0 font-bold">
                   {e.sets} × {repsLabel(e.reps)}
                 </span>
               </button>
@@ -351,12 +352,7 @@ function AddExerciseSheet({
   onClose: () => void;
   dayName: string;
   exclude: string[];
-  exercises: {
-    id: string;
-    name: string;
-    muscle: MuscleGroup;
-    equipment: keyof typeof EQUIPMENT_LABEL;
-  }[];
+  exercises: Exercise[];
   onAdd: (ids: string[]) => void;
 }) {
   const [query, setQuery] = useState('');
@@ -364,7 +360,7 @@ function AddExerciseSheet({
   useEffect(() => {
     if (open) setPicked([]);
   }, [open]);
-  const q = query.trim().toLowerCase();
+  const q = useDeferredValue(query.trim().toLowerCase());
   const list = useMemo(
     () =>
       exercises.filter(
@@ -402,16 +398,19 @@ function AddExerciseSheet({
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(e.id)}
-                className="row-line w-full py-2.5 text-left"
+                className="row-line w-full gap-3 py-2 text-left"
               >
-                <span>
-                  <span className="block text-base font-bold">{e.name}</span>
-                  <span className="text-[13px] font-medium">
-                    {MUSCLE_LABEL[e.muscle]} · {EQUIPMENT_LABEL[e.equipment]}
+                <span className="flex min-w-0 items-center gap-3">
+                  <ExerciseThumb exercise={e} />
+                  <span className="min-w-0">
+                    <span className="block text-base font-bold">{e.name}</span>
+                    <span className="text-[13px] font-medium">
+                      {MUSCLE_LABEL[e.muscle]} · {EQUIPMENT_LABEL[e.equipment]}
+                    </span>
                   </span>
                 </span>
                 <span
-                  className={`flex size-10 items-center justify-center rounded-full border-2 border-current ${on ? 'bg-tinta text-fuego' : ''}`}
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-current ${on ? 'bg-tinta text-fuego' : ''}`}
                 >
                   <Icon name={on ? 'check' : 'mas'} size={18} />
                 </span>
@@ -445,7 +444,7 @@ export function BodyWeightScreen() {
     () => [...(data?.bodyweight ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
     [data],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (data && value === null) setValue(latestWeight(data.bodyweight) ?? 70);
   }, [data, value]);
   if (!data || value === null) return <Loading />;
@@ -507,7 +506,7 @@ export function RemindersScreen() {
   const { data } = useAppData();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [permission, setPermission] = useState<NotificationPermission | 'no'>('default');
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (data) setSettings(data.settings);
     setPermission('Notification' in window ? Notification.permission : 'no');
   }, [data]);

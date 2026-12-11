@@ -37,6 +37,9 @@ interface FocoDB extends DBSchema {
 const DB_NAME = 'foco';
 const DB_VERSION = 3;
 
+/** Ordena por nombre en español. Un solo Collator es mucho más rápido que localeCompare en cada comparación. */
+const byName = new Intl.Collator('es');
+
 export function openFocoDB(name = DB_NAME): Promise<IDBPDatabase<FocoDB>> {
   return openDB<FocoDB>(name, DB_VERSION, {
     upgrade(db, oldVersion) {
@@ -85,7 +88,7 @@ export class IndexedDBRepository implements FocoRepository {
     const [api, own] = await Promise.all([db.getAll('catalog'), db.getAll('exercises')]);
     const byId = new Map<string, Exercise>(FALLBACK_EXERCISES.map((e) => [e.id, e]));
     for (const e of [...api, ...own]) byId.set(e.id, e);
-    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    return [...byId.values()].sort((a, b) => byName.compare(a.name, b.name));
   }
   async saveExercise(exercise: Exercise) {
     await (await this.conn()).put('exercises', exercise);

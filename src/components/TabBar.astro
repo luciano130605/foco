@@ -32,6 +32,8 @@ const tabs: { key: TabKey; label: string; href: string; d: string }[] = [
 ---
 
 <nav
+  transition:name="tabbar"
+  transition:animate="none"
   aria-label="Secciones"
   class="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[430px] px-3.5 pb-[max(24px,env(safe-area-inset-bottom))]"
 >
@@ -40,10 +42,11 @@ const tabs: { key: TabKey; label: string; href: string; d: string }[] = [
       <li>
         <a
           href={t.href}
+          data-astro-prefetch="load"
           aria-label={t.label}
           aria-current={t.key === active ? 'page' : undefined}
           class:list={[
-            'flex size-[52px] items-center justify-center rounded-full',
+            'flex size-[52px] items-center justify-center rounded-full transition-[background-color,color,scale] duration-200 active:scale-90',
             t.key === active ? 'bg-senal text-tinta' : 'text-tiza',
           ]}
         >

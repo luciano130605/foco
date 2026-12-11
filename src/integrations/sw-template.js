@@ -36,6 +36,21 @@ async function offlinePage(request) {
   );
 }
 
+/** Una pantalla de la app: /hoy, /rutina/dia… (sin extensión de archivo). */
+function isPage(url) {
+  const last = url.pathname.split('/').pop() ?? '';
+  return !last.includes('.');
+}
+
+/** La copia guardada de una pantalla, sin importar la barra final ni los parámetros. */
+async function savedPage(url) {
+  const clean = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
+  return (
+    (await caches.match(url.pathname, { ignoreSearch: true, ignoreVary: true })) ??
+    (await caches.match(clean, { ignoreVary: true }))
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -66,6 +81,25 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => offlinePage(request)),
+    );
+    return;
+  }
+
+  // Páginas pedidas por la navegación sin recarga (o el prefetch): son de esta misma versión
+  // de la app, así que la copia guardada sirve y sale al instante, aunque la red ande lenta.
+  if (isPage(url)) {
+    event.respondWith(
+      savedPage(url).then(
+        (hit) =>
+          hit ??
+          fetch(request).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(request, copy));
+            }
+            return res;
+          }),
+      ),
     );
     return;
   }

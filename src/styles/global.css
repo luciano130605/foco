@@ -23,6 +23,13 @@
   }
   body {
     @apply bg-tinta text-tinta font-sans antialiased;
+    /* El entreno cambia el color de fondo en cada fase: que sea un fundido, no un salto. */
+    transition: background-color 0.3s ease;
+  }
+  a,
+  button {
+    /* Sin la espera del doble toque para hacer zoom: el toque responde al instante. */
+    touch-action: manipulation;
   }
   /* PWA en iPhone: con viewport-fit=cover y la barra "black-translucent" el contenido
      arranca debajo del notch/Dynamic Island. Bajamos todo lo que ocupa la barra de estado. */
@@ -77,4 +84,83 @@ main .min-h-dvh {
 }
 main .min-h-\[calc\(100dvh-7rem\)\] {
   min-height: calc(100dvh - 7rem - env(safe-area-inset-top));
+}
+
+/* ---------- Movimiento ---------- */
+
+/* Entrada de una pantalla o fase del entreno: aparece y sube un poquito. */
+@utility enter {
+  animation: entrar 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* Al tocar una fila de lista se nota que respondió. */
+.row-line:is(a, button) {
+  transition:
+    opacity 0.15s ease,
+    scale 0.15s ease;
+}
+.row-line:is(a, button):active {
+  opacity: 0.7;
+  scale: 0.99;
+}
+
+/* Hoja inferior: sube desde abajo y el fondo se oscurece de a poco (y al revés al cerrar). */
+dialog.sheet {
+  translate: 0 100%;
+  transition:
+    translate 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+dialog.sheet[open] {
+  translate: 0 0;
+}
+@starting-style {
+  dialog.sheet[open] {
+    translate: 0 100%;
+  }
+}
+dialog.sheet::backdrop {
+  background-color: rgb(0 0 0 / 0);
+  transition:
+    background-color 0.32s ease,
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+dialog.sheet[open]::backdrop {
+  background-color: rgb(0 0 0 / 0.55);
+}
+@starting-style {
+  dialog.sheet[open]::backdrop {
+    background-color: rgb(0 0 0 / 0);
+  }
+}
+
+/* "Cargando": solo aparece si de verdad tarda, así no parpadea en cada pantalla. */
+@utility loading-late {
+  animation: entrar 0.3s ease 0.35s both;
+}
+
+/* Cambio de pantalla: fundido corto (las pantallas cambian de color, un deslizamiento marea). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

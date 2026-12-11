@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/AppLayout.astro';
 ---
 
 <AppLayout title="Inicio">
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     location.replace(localStorage.getItem('foco:sesion') ? '/hoy' : '/bienvenida');
   </script>
   <noscript>

@@ -24,6 +24,7 @@ export type SyncState = 'al-dia' | 'pendiente' | 'sin-conexion' | 'sesion-vencid
 export class SyncedRepository implements FocoRepository {
   private flushing: Promise<SyncState> | null = null;
   private listeners = new Set<(s: SyncState) => void>();
+  private changeListeners = new Set<() => void>();
   state: SyncState = 'al-dia';
 
   constructor(
@@ -42,11 +43,23 @@ export class SyncedRepository implements FocoRepository {
     for (const fn of this.listeners) fn(s);
   }
 
+  /** Avisa cada vez que cambian los datos del celu (para no mostrar una copia vieja). */
+  onChange(fn: () => void) {
+    this.changeListeners.add(fn);
+    return () => this.changeListeners.delete(fn);
+  }
+  private changed() {
+    for (const fn of this.changeListeners) fn();
+  }
+
   /* ---------- lecturas: siempre del celu ---------- */
   getProfile = () => this.local.getProfile();
   getRoutine = () => this.local.getRoutine();
   listExercises = () => this.local.listExercises();
-  replaceCatalog = (e: Exercise[], at: string) => this.local.replaceCatalog(e, at);
+  replaceCatalog = async (e: Exercise[], at: string) => {
+    await this.local.replaceCatalog(e, at);
+    this.changed();
+  };
   getCatalogSyncedAt = () => this.local.getCatalogSyncedAt();
   listSessions = () => this.local.listSessions();
   getSession = (id: string) => this.local.getSession(id);
@@ -56,6 +69,7 @@ export class SyncedRepository implements FocoRepository {
 
   /* ---------- escrituras: celu + cola ---------- */
   private async queue(key: string, method: OutboxOp['method'], path: string, body?: unknown) {
+    this.changed();
     await this.local.enqueue({
       key,
       method,
@@ -84,6 +98,7 @@ export class SyncedRepository implements FocoRepository {
   }
   async saveExercise(e: Exercise) {
     await this.local.saveExercise(e);
+    this.changed();
     if (e.custom)
       await this.queue(`exercise:${e.id}`, 'PUT', `/me/exercises/${encodeURIComponent(e.id)}`, e);
   }
@@ -104,6 +119,7 @@ export class SyncedRepository implements FocoRepository {
   async clearAll() {
     await this.api.request('DELETE', '/me');
     await this.local.clearUserData();
+    this.changed();
   }
 
   /* ---------- sincronización ---------- */
@@ -156,6 +172,7 @@ export class SyncedRepository implements FocoRepository {
       const snap = await this.api.snapshot();
       if ((await this.local.pendingOps()).length) return false; // cambió algo mientras bajaba
       await this.local.replaceUserData(snap);
+      this.changed();
       this.api.store.set(PULL_AT_KEY, String(Date.now()));
       return true;
     } catch (e) {
@@ -173,6 +190,7 @@ export class SyncedRepository implements FocoRepository {
   async adopt(user: AuthUser, profile: Profile, isNew: boolean) {
     const owner = await this.local.getOwner();
     if (owner && owner !== user.id) await this.local.clearUserData();
+    this.changed();
     const hadLocalData =
       !owner && ((await this.local.getRoutine()) || (await this.local.listSessions()).length);
     await this.local.setOwner(user.id);
@@ -193,6 +211,7 @@ export class SyncedRepository implements FocoRepository {
     }
     if (isNew) {
       await this.local.saveProfile(profile);
+      this.changed();
       return;
     }
     await this.pull(true);
@@ -200,6 +219,7 @@ export class SyncedRepository implements FocoRepository {
 
   async forget() {
     await this.local.clearUserData();
+    this.changed();
     this.api.store.set(PULL_AT_KEY, null);
   }
 }

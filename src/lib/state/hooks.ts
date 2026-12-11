@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { navigate } from 'astro:transitions/client';
 import { api, auth, repo } from '@/lib/data';
 import type { SyncState } from '@/lib/data/synced';
 import { migrateLegacyIds, syncExercises, type SyncResult } from '@/lib/data/sync';
@@ -11,7 +12,12 @@ import type {
   WorkoutSession,
 } from '@/lib/domain/types';
 
-export const go = (path: string) => location.assign(path);
+/**
+ * Va a otra pantalla sin recargar la página (con la transición de Astro).
+ * `replace`: no deja la pantalla actual en el historial (redirecciones).
+ */
+export const go = (path: string, opts: { replace?: boolean } = {}) =>
+  void navigate(path, opts.replace ? { history: 'replace' } : {});
 
 /** Datos que usan casi todas las pantallas con sesión iniciada. */
 export interface AppData {
@@ -23,6 +29,21 @@ export interface AppData {
   bodyweight: BodyWeightEntry[];
 }
 
+/*
+ * Copia en memoria de lo último que se leyó. Con la navegación sin recarga, el JS sigue vivo
+ * entre pantallas: la pantalla nueva se pinta al toque con esta copia en vez de volver a leer
+ * todo IndexedDB (y ordenar ~1000 ejercicios). Cualquier cambio en los datos la descarta.
+ */
+let cache: AppData | null = null;
+let generation = 0;
+repo.onChange(() => {
+  cache = null;
+  generation++;
+});
+let migrated = false;
+let lastBackground = 0;
+const BACKGROUND_EVERY_MS = 60_000;
+
 /**
  * Carga todo y redirige si falta algo: sin sesión → bienvenida,
  * sin perfil o rutina → onboarding.
@@ -32,8 +53,12 @@ export function useAppData() {
 
   const load = useCallback(async () => {
     const user = await auth.currentUser();
-    if (!user) return go('/bienvenida');
-    await migrateLegacyIds(repo);
+    if (!user) return go('/bienvenida', { replace: true });
+    if (!migrated) {
+      await migrateLegacyIds(repo);
+      migrated = true;
+    }
+    const gen = generation;
     const [profile, routine, sessions, exercises, settings, bodyweight] = await Promise.all([
       repo.getProfile(),
       repo.getRoutine(),
@@ -42,20 +67,33 @@ export function useAppData() {
       repo.getSettings(),
       repo.listBodyWeight(),
     ]);
-    if (!profile || profile.heightCm === 0) return go('/onboarding/datos');
-    if (!routine) return go('/onboarding/semana');
-    setData({ profile, routine, sessions, exercises, settings, bodyweight });
+    if (!profile || profile.heightCm === 0) return go('/onboarding/datos', { replace: true });
+    if (!routine) return go('/onboarding/semana', { replace: true });
+    const fresh: AppData = { profile, routine, sessions, exercises, settings, bodyweight };
+    // Si algo cambió mientras se leía, no se guarda la copia (podría estar a medias).
+    if (gen === generation) cache = fresh;
+    setData(fresh);
+  }, []);
+
+  // Antes de que se vea la pantalla: si ya hay copia, se usa (sin el "…" de cargando).
+  useLayoutEffect(() => {
+    if (cache) setData(cache);
   }, []);
 
   useEffect(() => {
-    void load().then(async () => {
-      // En segundo plano: sube lo pendiente, baja lo cargado desde otro celu
-      // y actualiza la lista de ejercicios. Si algo cambió, recarga.
+    // En segundo plano: sube lo pendiente, baja lo cargado desde otro celu
+    // y actualiza la lista de ejercicios. Si algo cambió, recarga.
+    // Como máximo una vez por minuto, no en cada cambio de pantalla.
+    const background = async () => {
+      if (Date.now() - lastBackground < BACKGROUND_EVERY_MS) return;
+      lastBackground = Date.now();
       const pulled = await repo.pull();
       if (repo.state === 'sesion-vencida') return sessionExpired();
       const synced = (await syncExercises(repo)).status === 'actualizado';
       if (pulled || synced) await load();
-    });
+    };
+    if (cache) void background();
+    else void load().then(background);
   }, [load]);
 
   return { data, reload: load };
@@ -64,7 +102,7 @@ export function useAppData() {
 /** El token venció: los datos quedan en el celu y se suben al volver a entrar. */
 function sessionExpired() {
   api.setSession(null);
-  go('/ingresar?vencida');
+  go('/ingresar?vencida', { replace: true });
 }
 
 /** Si hay cambios sin subir al servidor. */
@@ -113,7 +151,8 @@ export function useExerciseSync(onUpdated: () => void) {
 /** Lee un parámetro de la URL (las páginas son estáticas). */
 export function useQueryParam(name: string): string | null {
   const [value, setValue] = useState<string | null>(null);
-  useEffect(() => setValue(new URLSearchParams(location.search).get(name)), [name]);
+  // useLayoutEffect: se lee antes de pintar, así la pantalla no muestra "cargando" un instante.
+  useLayoutEffect(() => setValue(new URLSearchParams(location.search).get(name)), [name]);
   return value;
 }
 
