@@ -176,7 +176,9 @@ export function BottomSheet({
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      // En React el "close" de un diálogo de adentro (por ejemplo la foto ampliada) llega
+      // también a este; solo se cierra la hoja si el que se cerró es ella misma.
+      onClose={(e) => e.target === e.currentTarget && onClose()}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className="sheet mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-[430px] bg-transparent p-0"
     >

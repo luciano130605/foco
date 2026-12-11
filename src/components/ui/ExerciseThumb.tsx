@@ -138,8 +138,16 @@ export function PhotoViewer({
     <dialog
       ref={ref}
       aria-label={shown ? `Foto de ${shown.name}` : 'Foto'}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      // stopPropagation: que cerrar la foto no cierre también la hoja del buscador.
+      onClose={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+      onCancel={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="photo-viewer m-auto w-[min(92vw,430px)] bg-transparent p-0"
     >
       {shown && (
