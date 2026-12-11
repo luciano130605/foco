@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 
 import { repo } from '@/lib/data';
 import { relativeDay, toISODate } from '@/lib/domain/dates';
 import { kg, repsLabel, weightLabel } from '@/lib/domain/format';
-import { replacementsFor } from '@/lib/domain/replace';
+import { replacementsFor, searchExercises } from '@/lib/domain/replace';
 import { exerciseTimeline, finishedSessions, personalBests, setsOf } from '@/lib/domain/stats';
 import {
   EQUIPMENT_LABEL,
@@ -369,6 +369,31 @@ function MiniStepper({
 /* ===================== REEMPLAZAR EJERCICIO ===================== */
 const MUSCLES = Object.keys(MUSCLE_LABEL) as MuscleGroup[];
 
+/** Filtro por músculo de los buscadores de ejercicios (agregar y reemplazar). */
+function MuscleChips({
+  value,
+  onChange,
+}: {
+  value: MuscleGroup | null;
+  onChange: (m: MuscleGroup | null) => void;
+}) {
+  return (
+    <div className="-mx-[22px] mt-3 flex shrink-0 gap-2 overflow-x-auto px-[22px] pb-1 text-[13px] font-bold">
+      {[null, ...MUSCLES].map((m) => (
+        <button
+          key={m ?? 'todos'}
+          type="button"
+          aria-pressed={value === m}
+          onClick={() => onChange(m)}
+          className={`shrink-0 rounded-full px-3 py-2 uppercase ${value === m ? 'bg-tinta text-fuego' : 'border-2 border-current'}`}
+        >
+          {m ? MUSCLE_LABEL[m] : 'Todos'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ReplaceExerciseSheet({
   open,
   onClose,
@@ -436,19 +461,7 @@ function ReplaceExerciseSheet({
           className="w-full bg-transparent font-semibold outline-none"
         />
       </label>
-      <div className="-mx-[22px] mt-3 flex shrink-0 gap-2 overflow-x-auto px-[22px] pb-1 text-[13px] font-bold">
-        {[null, ...MUSCLES].map((m) => (
-          <button
-            key={m ?? 'todos'}
-            type="button"
-            aria-pressed={muscle === m}
-            onClick={() => setMuscle(m)}
-            className={`shrink-0 rounded-full px-3 py-2 uppercase ${muscle === m ? 'bg-tinta text-fuego' : 'border-2 border-current'}`}
-          >
-            {m ? MUSCLE_LABEL[m] : 'Todos'}
-          </button>
-        ))}
-      </div>
+      <MuscleChips value={muscle} onChange={setMuscle} />
       <ul className="mt-2 min-h-0 flex-1 overflow-y-auto">
         {list.slice(0, 60).map((e) => (
           <li key={e.id}>
@@ -503,20 +516,17 @@ function AddExerciseSheet({
 }) {
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
   useEffect(() => {
-    if (open) setPicked([]);
+    if (!open) return;
+    setPicked([]);
+    setQuery('');
+    setMuscle(null);
   }, [open]);
-  const q = useDeferredValue(query.trim().toLowerCase());
+  const q = useDeferredValue(query);
   const list = useMemo(
-    () =>
-      exercises.filter(
-        (e) =>
-          !exclude.includes(e.id) &&
-          (!q ||
-            e.name.toLowerCase().includes(q) ||
-            MUSCLE_LABEL[e.muscle].toLowerCase().includes(q)),
-      ),
-    [exercises, exclude, q],
+    () => searchExercises(exercises, { exclude, query: q, muscle }),
+    [exercises, exclude, q, muscle],
   );
   const toggle = (id: string) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -524,7 +534,7 @@ function AddExerciseSheet({
   return (
     <BottomSheet open={open} onClose={onClose} title="Agregar ejercicio">
       <p className="eyebrow">Agregar a {dayName}</p>
-      <label className="bg-tiza mt-4 flex h-[52px] items-center gap-2.5 rounded-full px-4">
+      <label className="bg-tiza mt-4 flex h-[52px] shrink-0 items-center gap-2.5 rounded-full px-4">
         <Icon name="buscar" size={18} />
         <span className="sr-only">Buscar por nombre o músculo</span>
         <input
@@ -535,7 +545,8 @@ function AddExerciseSheet({
           className="w-full bg-transparent font-semibold outline-none"
         />
       </label>
-      <ul className="mt-2.5 min-h-0 flex-1 overflow-y-auto">
+      <MuscleChips value={muscle} onChange={setMuscle} />
+      <ul className="mt-2 min-h-0 flex-1 overflow-y-auto">
         {list.slice(0, 60).map((e) => {
           const on = picked.includes(e.id);
           return (
@@ -566,7 +577,12 @@ function AddExerciseSheet({
         })}
         {list.length > 60 && (
           <li className="py-3 text-sm font-semibold">
-            Hay {list.length - 60} más: buscá por nombre o músculo.
+            Hay {list.length - 60} más: buscá por nombre o elegí un músculo.
+          </li>
+        )}
+        {list.length === 0 && (
+          <li className="py-3 text-sm font-semibold">
+            No hay ejercicios así. Probá con otro músculo o buscá por nombre.
           </li>
         )}
       </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { replacementsFor } from './replace';
+import { replacementsFor, searchExercises } from './replace';
 import type { Exercise } from './types';
 
 const ex = (
@@ -45,5 +45,23 @@ describe('replacementsFor', () => {
   });
   it('filtra por otro músculo', () => {
     expect(replacementsFor(banca, CATALOG, { muscle: 'espalda' }).map((e) => e.id)).toEqual(['d']);
+  });
+});
+
+describe('searchExercises', () => {
+  it('sin filtros devuelve todo menos lo excluido', () => {
+    expect(searchExercises(CATALOG, { exclude: ['a'] }).map((e) => e.id)).toEqual([
+      'b',
+      'c',
+      'd',
+      'e',
+      'f',
+    ]);
+  });
+  it('combina músculo y texto', () => {
+    expect(searchExercises(CATALOG, { muscle: 'pecho', query: 'press' }).map((e) => e.id)).toEqual([
+      'b',
+      'c',
+    ]);
   });
 });
