@@ -24,6 +24,11 @@
   body {
     @apply bg-tinta text-tinta font-sans antialiased;
   }
+  /* PWA en iPhone: con viewport-fit=cover y la barra "black-translucent" el contenido
+     arranca debajo del notch/Dynamic Island. Bajamos todo lo que ocupa la barra de estado. */
+  main {
+    padding-top: env(safe-area-inset-top);
+  }
   :focus-visible {
     outline: 3px solid currentColor;
     outline-offset: 3px;
@@ -63,4 +68,13 @@
 
 @utility row-line {
   @apply flex items-center justify-between border-t-2 border-current py-3 font-semibold;
+}
+
+/* Las pantallas de alto completo descuentan el espacio de la barra de estado,
+   así no aparece scroll de más en la PWA. */
+main .min-h-dvh {
+  min-height: calc(100dvh - env(safe-area-inset-top));
+}
+main .min-h-\[calc\(100dvh-7rem\)\] {
+  min-height: calc(100dvh - 7rem - env(safe-area-inset-top));
 }
