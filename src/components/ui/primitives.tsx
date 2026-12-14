@@ -232,6 +232,7 @@ export function ConfirmSheet({
   title,
   body,
   confirm,
+  secondary,
   onConfirm,
   onCancel,
 }: {
@@ -239,6 +240,8 @@ export function ConfirmSheet({
   title: string;
   body: string;
   confirm: string;
+  /** Otra salida además de confirmar y cancelar. */
+  secondary?: { label: string; onClick: () => void };
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -250,6 +253,11 @@ export function ConfirmSheet({
         <button type="button" className="btn bg-fuego text-tinta" onClick={onConfirm}>
           {confirm}
         </button>
+        {secondary && (
+          <button type="button" className="btn-outline" onClick={secondary.onClick}>
+            {secondary.label}
+          </button>
+        )}
         <button type="button" className="btn-outline" onClick={onCancel}>
           Cancelar
         </button>

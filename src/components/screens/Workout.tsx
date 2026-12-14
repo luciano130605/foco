@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { repo } from '@/lib/data';
 import { toISODate, weekdayOf } from '@/lib/domain/dates';
 import { clock, kg, minutesLabel, repsLabel, volumeLabel, weightLabel } from '@/lib/domain/format';
+import { redoSession, withoutReplaced } from '@/lib/domain/redo';
 import { dayFor } from '@/lib/domain/routine';
 import {
   bestSet,
@@ -15,7 +16,7 @@ import {
   type ExerciseRecord,
 } from '@/lib/domain/stats';
 import type { Exercise, WorkoutSession } from '@/lib/domain/types';
-import { COLORS, go, useAppData, usePageColor, useQueryParam } from '@/lib/state/hooks';
+import { COLORS, go, useAppData, usePageColor } from '@/lib/state/hooks';
 import { Icon } from '@/components/ui/Icon';
 import { ExercisePhoto, ExerciseThumb } from '@/components/ui/ExerciseThumb';
 import { BottomSheet, CloseButton, ConfirmSheet, Dots, Loading } from '@/components/ui/primitives';
@@ -59,7 +60,6 @@ function useWakeLock(active: boolean) {
 
 export function WorkoutScreen() {
   const { data } = useAppData();
-  const diaParam = useQueryParam('dia');
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [phase, setPhase] = useState<Phase>('plan');
   const [cursor, setCursor] = useState<Cursor>({ ex: 0, set: 0 });
@@ -87,6 +87,14 @@ export function WorkoutScreen() {
       return;
     }
     const today = new Date();
+    // Se lee acá (no con un hook) para que ya esté al arrancar, aunque los datos estén en memoria.
+    const params = new URLSearchParams(location.search);
+    const redoId = params.get('rehacer');
+    const old = redoId
+      ? data.sessions.find((s) => s.id === redoId && s.finishedAt !== null)
+      : undefined;
+    if (old) return void setSession(redoSession(old, data.routine, today, crypto.randomUUID()));
+    const diaParam = params.get('dia');
     const wanted = diaParam !== null ? Number(diaParam) : weekdayOf(today);
     const day = dayFor(data.routine, wanted as 0) ?? data.routine.days[0];
     if (!day) return go('/rutina');
@@ -100,7 +108,7 @@ export function WorkoutScreen() {
       startedAt: today.toISOString(),
       finishedAt: null,
     });
-  }, [data, diaParam]);
+  }, [data]);
 
   const exercise = useCallback(
     (id: string): Exercise | undefined => data?.exercises.find((e) => e.id === id),
@@ -119,7 +127,11 @@ export function WorkoutScreen() {
       setDraft({ weight: prev.weightKg, reps: planned.reps ?? prev.reps });
       return;
     }
-    const last = lastPerformance(planned.exerciseId, data.sessions, session.id);
+    const last = lastPerformance(
+      planned.exerciseId,
+      withoutReplaced(data.sessions, session),
+      session.id,
+    );
     setDraft({
       weight: suggestWeight(last, planned.sets, planned.reps) ?? (body ? 0 : 20),
       reps: planned.reps ?? bestSet(last)?.reps ?? 10,
@@ -128,6 +140,9 @@ export function WorkoutScreen() {
   }, [phase, cursor.ex, cursor.set, session?.id]);
 
   if (!data || !session) return <Loading />;
+  // Rehaciendo un entreno: el anterior no cuenta para sugerir pesos ni récords.
+  const history = withoutReplaced(data.sessions, session);
+  const redoing = Boolean(session.replaces);
 
   const save = async (s: WorkoutSession) => {
     setSession(s);
@@ -147,8 +162,16 @@ export function WorkoutScreen() {
     }
     const closed = { ...s, finishedAt: new Date().toISOString() };
     await save(closed);
-    setRecords(newRecords(closed, data!.sessions));
+    // Recién ahora que el nuevo quedó guardado se borra el que rehiciste.
+    if (closed.replaces) await repo.deleteSession(closed.replaces);
+    setRecords(newRecords(closed, history));
     setPhase('done');
+  }
+
+  /** Rehaciendo: tira este entreno y deja el anterior como estaba. */
+  async function discard() {
+    await repo.deleteSession(session!.id);
+    go('/hoy');
   }
 
   async function logSet() {
@@ -209,11 +232,20 @@ export function WorkoutScreen() {
       open={confirmEnd}
       title="¿Terminar?"
       body={
-        session.sets.length
-          ? 'Se guarda lo que hiciste hasta ahora.'
-          : 'No cargaste ninguna serie, así que no se guarda nada.'
+        redoing
+          ? session.sets.length
+            ? `Lo que hiciste ahora reemplaza al ${session.dayName} de antes.`
+            : 'No cargaste ninguna serie, así que queda el entreno de antes.'
+          : session.sets.length
+            ? 'Se guarda lo que hiciste hasta ahora.'
+            : 'No cargaste ninguna serie, así que no se guarda nada.'
       }
-      confirm="Terminar entreno"
+      confirm={redoing && session.sets.length ? 'Terminar y reemplazar' : 'Terminar entreno'}
+      secondary={
+        redoing && session.sets.length
+          ? { label: 'Descartar y dejar el de antes', onClick: () => void discard() }
+          : undefined
+      }
       onCancel={() => setConfirmEnd(false)}
       onConfirm={() => {
         setConfirmEnd(false);
@@ -229,13 +261,15 @@ export function WorkoutScreen() {
         <a href="/hoy" className="flex items-center gap-2 font-bold">
           <Icon name="atras" /> Volver
         </a>
-        <p className="eyebrow mt-6">El plan · {session.dayName}</p>
+        <p className="eyebrow mt-6">
+          {redoing ? 'Rehacer' : 'El plan'} · {session.dayName}
+        </p>
         <h1 className="display mt-2 mb-5 text-[54px] normal-case">
           {session.plan.length} ejercicios
         </h1>
         <ol className="flex flex-col">
           {session.plan.map((p, i) => {
-            const last = bestSet(lastPerformance(p.exerciseId, data.sessions));
+            const last = bestSet(lastPerformance(p.exerciseId, history));
             const e = exercise(p.exerciseId);
             return (
               <li key={p.exerciseId + i} className="row-line gap-3 py-2 text-[15px]">
@@ -254,6 +288,7 @@ export function WorkoutScreen() {
         </ol>
         <p className="mt-4 text-sm opacity-75">
           Los pesos son los de tu última vez. Los ajustás en cada serie.
+          {redoing && ' Cuando lo termines, reemplaza al que ya hiciste hoy.'}
         </p>
         <button className="btn bg-tinta text-senal mt-auto" onClick={start}>
           Arrancar
@@ -308,7 +343,7 @@ export function WorkoutScreen() {
 
   /* ---------- 5. Siguiente ejercicio ---------- */
   if (phase === 'next') {
-    const last = lastPerformance(planned.exerciseId, data.sessions, session.id);
+    const last = lastPerformance(planned.exerciseId, history, session.id);
     const alternatives = data.exercises.filter(
       (e) => e.muscle === current.muscle && e.id !== current.id,
     );
@@ -395,7 +430,7 @@ export function WorkoutScreen() {
   }
 
   /* ---------- 3. Cargar serie ---------- */
-  const lastTime = lastPerformance(planned.exerciseId, data.sessions, session.id);
+  const lastTime = lastPerformance(planned.exerciseId, history, session.id);
   const prevSet = lastTime[cursor.set] ?? lastTime.at(-1);
   const weightText = body ? weightLabel(draft.weight, true) : kg(draft.weight);
   const size = weightText.length <= 2 ? 150 : weightText.length === 3 ? 124 : 100;

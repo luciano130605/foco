@@ -69,7 +69,8 @@ export function TodayScreen() {
     </div>
   );
 
-  if (doneToday) {
+  // Si está rehaciendo el de hoy, se muestra el entreno en curso.
+  if (doneToday && !active) {
     return (
       <div className="flex min-h-[calc(100dvh-7rem)] flex-col">
         {header}
@@ -90,7 +91,10 @@ export function TodayScreen() {
             </p>
           )}
         </div>
-        <div className="mt-auto px-[22px] pb-6">
+        <div className="mt-auto flex flex-col gap-3 px-[22px] pb-6">
+          <a href={`/entreno?rehacer=${doneToday.id}`} className="btn-outline">
+            Rehacer {doneToday.dayName}
+          </a>
           <a href="/rutina" className="btn bg-tinta text-senal">
             Ver mi semana →
           </a>

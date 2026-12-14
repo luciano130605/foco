@@ -59,6 +59,8 @@ export interface WorkoutSession {
   sets: SetLog[];
   startedAt: string;
   finishedAt: string | null;
+  /** Si es un entreno rehecho: id del que reemplaza (se borra al terminar este). */
+  replaces?: string;
 }
 
 export interface BodyWeightEntry {
