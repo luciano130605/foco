@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>Jalón al pecho</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Máquina -->
+    <g stroke="#b9b9b1" stroke-width="8">
+      <path d="M110 284 H330"/>
+      <path d="M300 284 V24 H196"/>
+      <path d="M210 284 V218"/>
+      <path d="M300 186 H262"/>
+    </g>
+    <rect x="160" y="206" width="84" height="14" rx="7" fill="#b9b9b1"/>
+    <circle cx="196" cy="32" r="10" fill="#f4f4f0" stroke="#8a8a82" stroke-width="5"/>
+    <!-- Cable y barra -->
+    <path d="M196 42 V112" stroke="#8a8a82" stroke-width="3"/>
+    <!-- Brazo de atrás -->
+    <path d="M178 124 L160 156 L192 118" stroke="#6b6b64" stroke-width="15"/>
+    <!-- Piernas -->
+    <path d="M190 200 L248 196 L254 276 H272" stroke="#111" stroke-width="20"/>
+    <!-- Apoyo de rodillas, encima de los muslos -->
+    <rect x="232" y="172" width="34" height="16" rx="8" fill="#b9b9b1"/>
+    <!-- Torso -->
+    <path d="M190 198 L176 126" stroke="#111" stroke-width="34"/>
+    <!-- Dorsales -->
+    <path d="M166 132 C158 150 162 172 176 186 C178 166 180 148 172 128 Z" fill="#ff5a36" stroke="#ff5a36" stroke-width="4"/>
+    <!-- Cabeza -->
+    <circle cx="167" cy="86" r="18" fill="#111"/>
+    <!-- Brazo de adelante -->
+    <path d="M178 124 L164 158 L198 118" stroke="#f4f4f0" stroke-width="24"/>
+    <path d="M178 124 L164 158 L198 118" stroke="#111" stroke-width="16"/>
+    <!-- Barra, en la mano -->
+    <path d="M182 124 L188 114 H212 L218 124" stroke="#3a3a36" stroke-width="7"/>
+    <!-- Flecha del movimiento -->
+    <g stroke="#ff5a36" stroke-width="6">
+      <path d="M234 56 V100"/>
+      <path d="M224 90 L234 102 L244 90"/>
+    </g>
+  </g>
+</svg>

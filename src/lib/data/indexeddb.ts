@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import { FALLBACK_EXERCISES } from '@/lib/domain/catalog';
+import { FALLBACK_EXERCISES, withOwnImage } from '@/lib/domain/catalog';
 import {
   DEFAULT_SETTINGS,
   type BodyWeightEntry,
@@ -88,7 +88,7 @@ export class IndexedDBRepository implements FocoRepository {
     const [api, own] = await Promise.all([db.getAll('catalog'), db.getAll('exercises')]);
     const byId = new Map<string, Exercise>(FALLBACK_EXERCISES.map((e) => [e.id, e]));
     for (const e of [...api, ...own]) byId.set(e.id, e);
-    return [...byId.values()].sort((a, b) => byName.compare(a.name, b.name));
+    return [...byId.values()].map(withOwnImage).sort((a, b) => byName.compare(a.name, b.name));
   }
   async saveExercise(exercise: Exercise) {
     await (await this.conn()).put('exercises', exercise);

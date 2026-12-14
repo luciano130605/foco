@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>Bayesian curl</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Polea baja, detrás de la persona -->
+    <g stroke="#b9b9b1" stroke-width="8">
+      <path d="M40 284 H360"/>
+      <path d="M72 284 V30"/>
+      <path d="M72 168 H92"/>
+    </g>
+    <circle cx="98" cy="168" r="10" fill="#f4f4f0" stroke="#8a8a82" stroke-width="5"/>
+    <!-- Cable: pasa por detrás del cuerpo hasta la mano -->
+    <path d="M106 170 L244 162" stroke="#8a8a82" stroke-width="3"/>
+    <!-- Piernas: una adelante y otra atrás -->
+    <path d="M214 194 L246 236 L262 276 H280" stroke="#6b6b64" stroke-width="20"/>
+    <path d="M206 194 L188 238 L170 276 H188" stroke="#111" stroke-width="20"/>
+    <!-- Torso -->
+    <path d="M210 194 L222 114" stroke="#111" stroke-width="34"/>
+    <!-- Cabeza -->
+    <circle cx="232" cy="74" r="18" fill="#111"/>
+    <!-- Brazo que trabaja: el codo queda detrás del cuerpo y el antebrazo sube -->
+    <path d="M216 116 L188 160 L248 160" stroke="#f4f4f0" stroke-width="25"/>
+    <path d="M216 116 L188 160 L248 160" stroke="#111" stroke-width="16"/>
+    <path d="M208 126 C202 136 196 146 192 152" stroke="#ff5a36" stroke-width="8"/>
+    <rect x="246" y="150" width="12" height="20" rx="3" fill="#3a3a36"/>
+    <!-- Flecha del curl -->
+    <path d="M278 176 C294 156 292 128 272 112" stroke="#ff5a36" stroke-width="6"/>
+    <path d="M270 128 L270 110 L288 112" stroke="#ff5a36" stroke-width="6"/>
+  </g>
+</svg>

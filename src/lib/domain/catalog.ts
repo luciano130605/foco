@@ -119,6 +119,22 @@ export const FALLBACK_EXERCISES: readonly Exercise[] = [
   ),
 ];
 
+/**
+ * Dibujos propios (public/dibujos/) para ejercicios que en wger no tienen foto.
+ * Son de Foco, así que no dependen de wger ni de internet (se guardan con la app).
+ * Para sumar otro: dibujo en public/dibujos/ y una línea acá.
+ */
+export const OWN_IMAGES: Readonly<Record<string, string>> = {
+  'wger-355': '/dibujos/jalon-al-pecho.svg',
+  'wger-1493': '/dibujos/bayesian-curl.svg',
+};
+
+/** El ejercicio con su dibujo propio, si no trae foto y tenemos uno. */
+export function withOwnImage(e: Exercise): Exercise {
+  const own = OWN_IMAGES[e.id];
+  return own && !e.imageUrl ? { ...e, imageUrl: own } : e;
+}
+
 /** Ids de la primera versión (catálogo propio) → su equivalente en wger. */
 export const LEGACY_IDS: Readonly<Record<string, string>> = {
   'press-banca': 'wger-73',
