@@ -53,7 +53,8 @@ describe('withoutReplaced', () => {
   it('saca del historial el entreno que se rehace', () => {
     const redo = redoSession(old, routine, new Date(), 'nuevo');
     expect(withoutReplaced([old], redo)).toEqual([]);
-    expect(withoutReplaced([old], { ...redo, replaces: undefined })).toEqual([old]);
+    const { replaces: _, ...normal } = redo;
+    expect(withoutReplaced([old], normal)).toEqual([old]);
     expect(withoutReplaced([old], null)).toEqual([old]);
   });
 });

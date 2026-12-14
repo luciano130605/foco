@@ -241,11 +241,9 @@ export function WorkoutScreen() {
             : 'No cargaste ninguna serie, así que no se guarda nada.'
       }
       confirm={redoing && session.sets.length ? 'Terminar y reemplazar' : 'Terminar entreno'}
-      secondary={
-        redoing && session.sets.length
-          ? { label: 'Descartar y dejar el de antes', onClick: () => void discard() }
-          : undefined
-      }
+      {...(redoing && session.sets.length
+        ? { secondary: { label: 'Descartar y dejar el de antes', onClick: () => void discard() } }
+        : {})}
       onCancel={() => setConfirmEnd(false)}
       onConfirm={() => {
         setConfirmEnd(false);
