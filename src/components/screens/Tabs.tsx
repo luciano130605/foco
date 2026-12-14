@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { auth, repo } from '@/lib/data';
+import { estimateKcal } from '@/lib/domain/calories';
 import { dayTitle, toISODate, weekdayOf } from '@/lib/domain/dates';
 import { int, kg, minutesLabel, repsLabel, volumeLabel, weightLabel } from '@/lib/domain/format';
 import { dayFor, estimatedMinutes, totalSets } from '@/lib/domain/routine';
@@ -51,13 +52,14 @@ export function TodayScreen() {
   const today = useMemo(() => new Date(), []);
   if (!data) return <Loading />;
 
-  const { routine, sessions, exercises, profile } = data;
+  const { routine, sessions, exercises, profile, bodyweight } = data;
   const todayISO = toISODate(today);
   const day = dayFor(routine, weekdayOf(today));
   const active = sessions.find((s) => s.finishedAt === null);
   const doneToday = finishedSessions(sessions)
     .filter((s) => s.date === todayISO)
     .at(-1);
+  const todayKcal = doneToday ? estimateKcal(doneToday, bodyweight) : null;
   const weekNumber =
     Math.floor((today.getTime() - Date.parse(profile.createdAt)) / (7 * 86_400_000)) + 1;
   const nextDay = routine.days.find((d) => d.weekday > weekdayOf(today)) ?? routine.days[0];
@@ -84,6 +86,7 @@ export function TodayScreen() {
           <p className="mt-5 text-[17px] leading-snug">
             {doneToday.dayName} · {minutesLabel(sessionMinutes(doneToday))} ·{' '}
             {volumeLabel(volume(doneToday.sets))} movidos
+            {todayKcal !== null && ` · ≈ ${int(todayKcal)} kcal`}
           </p>
           {nextDay && (
             <p className="mt-2 text-[17px]">

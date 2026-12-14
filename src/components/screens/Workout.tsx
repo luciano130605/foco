@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { repo } from '@/lib/data';
 import { toISODate, weekdayOf } from '@/lib/domain/dates';
-import { clock, kg, minutesLabel, repsLabel, volumeLabel, weightLabel } from '@/lib/domain/format';
+import { clock, int, kg, minutesLabel, repsLabel, volumeLabel, weightLabel } from '@/lib/domain/format';
+import { estimateKcal } from '@/lib/domain/calories';
 import { redoSession, withoutReplaced } from '@/lib/domain/redo';
 import { dayFor } from '@/lib/domain/routine';
 import {
@@ -298,6 +299,7 @@ export function WorkoutScreen() {
   /* ---------- 6. Terminaste ---------- */
   if (phase === 'done') {
     const top = records[0];
+    const kcal = estimateKcal(session, data.bodyweight);
     return (
       <div key="done" className="enter text-tinta flex min-h-dvh flex-col px-[22px] pt-7 pb-9">
         <p className="eyebrow mt-6">Terminaste</p>
@@ -318,6 +320,24 @@ export function WorkoutScreen() {
               <dd className="display mt-1.5 text-[34px] normal-case">{v}</dd>
             </div>
           ))}
+          <div className="col-span-2 border-t-[3px] border-current pt-2">
+            <dt className="text-[13px] font-bold uppercase">Calorías</dt>
+            {kcal !== null ? (
+              <>
+                <dd className="display mt-1.5 text-[34px] normal-case">≈ {int(kcal)} kcal</dd>
+                <dd className="mt-1 text-[13px] opacity-75">
+                  Aproximado, con tu peso y el tiempo que entrenaste.
+                </dd>
+              </>
+            ) : (
+              <dd className="mt-1.5 text-[15px] font-semibold">
+                <a href="/peso" className="underline">
+                  Registrá tu peso
+                </a>{' '}
+                para ver una estimación.
+              </dd>
+            )}
+          </div>
         </dl>
         {top && (
           <div className="bg-tinta text-fuego mt-6 rounded-full px-5 py-4">
