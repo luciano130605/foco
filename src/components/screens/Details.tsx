@@ -3,6 +3,7 @@ import { repo } from '@/lib/data';
 import { relativeDay, toISODate } from '@/lib/domain/dates';
 import { kg, repsLabel, weightLabel } from '@/lib/domain/format';
 import { replacementsFor, searchExercises } from '@/lib/domain/replace';
+import { progressionAdvice } from '@/lib/domain/progression';
 import { exerciseTimeline, finishedSessions, personalBests, setsOf } from '@/lib/domain/stats';
 import {
   EQUIPMENT_LABEL,
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/ExerciseThumb';
 import { BackButton, Bars, BottomSheet, Loading, Switch } from '@/components/ui/primitives';
 import { fitSize } from '@/components/ui/fit';
+import { ProgressionNote } from '@/components/ui/ProgressionNote';
 
 /* ===================== DETALLE DE EJERCICIO ===================== */
 export function ExerciseDetail() {
@@ -48,6 +50,11 @@ export function ExerciseDetail() {
     .reverse()
     .slice(0, 6);
   const today = new Date();
+  // El aviso de subir peso usa las series y reps de tu rutina (si el ejercicio está en ella).
+  const planned = data.routine.days.flatMap((d) => d.exercises).find((p) => p.exerciseId === ex.id);
+  const advice = planned
+    ? progressionAdvice(ex, planned, data.sessions, latestWeight(data.bodyweight), today)
+    : null;
 
   return (
     <div className="px-[22px] pt-5 pb-10">
@@ -74,6 +81,9 @@ export function ExerciseDetail() {
           </p>
         )}
       </div>
+      {planned && (
+        <ProgressionNote advice={advice} planned={planned} tone="tiza" className="mt-4" />
+      )}
       {timeline.length > 1 && (
         <div className="mt-6">
           <Bars

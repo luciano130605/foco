@@ -4,6 +4,7 @@ import { estimateKcal } from '@/lib/domain/calories';
 import { dayTitle, toISODate, weekdayOf } from '@/lib/domain/dates';
 import { int, kg, minutesLabel, repsLabel, volumeLabel, weightLabel } from '@/lib/domain/format';
 import { dayFor, estimatedMinutes, totalSets } from '@/lib/domain/routine';
+import { progressionAdvice } from '@/lib/domain/progression';
 import {
   bestSet,
   exerciseTimeline,
@@ -136,6 +137,13 @@ export function TodayScreen() {
   }
 
   const shown = day ?? routine.days[0]!;
+  const bodyKg = latestWeight(bodyweight);
+  const upOf = (p: (typeof shown.exercises)[number]) => {
+    const ex = exerciseOf(exercises, p.exerciseId);
+    const advice = ex ? progressionAdvice(ex, p, sessions, bodyKg, today) : null;
+    return advice?.status === 'subir' ? advice : null;
+  };
+  const ups = shown.exercises.filter((p) => upOf(p)).length;
   const [a, b] = split(active?.dayName ?? shown.name);
   return (
     <div className="flex min-h-[calc(100dvh-7rem)] flex-col">
@@ -155,8 +163,14 @@ export function TodayScreen() {
         </p>
       </div>
       <ul className="mt-7 px-[22px]">
+        {ups > 0 && (
+          <li className="pb-2 text-sm font-bold">
+            Hoy te toca subir el peso en {ups === 1 ? '1 ejercicio' : `${ups} ejercicios`}.
+          </li>
+        )}
         {shown.exercises.slice(0, 3).map((e) => {
           const last = bestSet(lastPerformance(e.exerciseId, sessions));
+          const up = upOf(e);
           return (
             <li key={e.exerciseId} className="row-line gap-3 py-2 text-[15px]">
               <span className="flex min-w-0 items-center gap-3">
@@ -165,7 +179,11 @@ export function TodayScreen() {
               </span>
               <span className="shrink-0">
                 {e.sets} × {repsLabel(e.reps)}
-                {last && ` · ${weightLabel(last.weightKg, isBody(exercises, e.exerciseId))}`}
+                {up ? (
+                  <b className="ml-1.5">↑ {kg(up.to)}</b>
+                ) : (
+                  last && ` · ${weightLabel(last.weightKg, isBody(exercises, e.exerciseId))}`
+                )}
               </span>
             </li>
           );

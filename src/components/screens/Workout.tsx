@@ -11,17 +11,18 @@ import {
   newRecords,
   sessionMinutes,
   setsOf,
-  suggestWeight,
   volume,
   WEIGHT_STEP,
   type ExerciseRecord,
 } from '@/lib/domain/stats';
-import type { Exercise, WorkoutSession } from '@/lib/domain/types';
-import { COLORS, go, useAppData, usePageColor } from '@/lib/state/hooks';
+import { progressionAdvice, startingWeight, type Advice } from '@/lib/domain/progression';
+import type { Exercise, PlannedExercise, WorkoutSession } from '@/lib/domain/types';
+import { COLORS, go, latestWeight, useAppData, usePageColor } from '@/lib/state/hooks';
 import { Icon } from '@/components/ui/Icon';
 import { ExercisePhoto, ExerciseThumb } from '@/components/ui/ExerciseThumb';
 import { BottomSheet, CloseButton, ConfirmSheet, Dots, Loading } from '@/components/ui/primitives';
 import { fitSize } from '@/components/ui/fit';
+import { ProgressionNote } from '@/components/ui/ProgressionNote';
 
 type Phase = 'plan' | 'set' | 'rest' | 'next' | 'done';
 interface Cursor {
@@ -116,7 +117,24 @@ export function WorkoutScreen() {
     [data],
   );
 
+  /** Si ya toca subir el peso de un ejercicio del plan (sin contar el entreno de ahora). */
+  const adviceFor = useCallback(
+    (p: PlannedExercise): Advice | null => {
+      const ex = data?.exercises.find((e) => e.id === p.exerciseId);
+      if (!data || !session || !ex) return null;
+      return progressionAdvice(
+        ex,
+        p,
+        withoutReplaced(data.sessions, session).filter((s) => s.id !== session.id),
+        latestWeight(data.bodyweight),
+        new Date(),
+      );
+    },
+    [data, session?.id],
+  );
+
   // Valores sugeridos para la serie actual (antes de pintar, para que no salte el número).
+  // Las reps no se suben solas; el peso, solo cuando te toca (ver progression.ts).
   useLayoutEffect(() => {
     if (!data || !session || phase !== 'set') return;
     const planned = session.plan[cursor.ex];
@@ -134,7 +152,7 @@ export function WorkoutScreen() {
       session.id,
     );
     setDraft({
-      weight: suggestWeight(last, planned.sets, planned.reps) ?? (body ? 0 : 20),
+      weight: startingWeight(bestSet(last)?.weightKg ?? null, adviceFor(planned)) ?? (body ? 0 : 20),
       reps: planned.reps ?? bestSet(last)?.reps ?? 10,
     });
     // Solo al cambiar de serie: no pisar lo que el usuario está ajustando.
@@ -255,6 +273,7 @@ export function WorkoutScreen() {
 
   /* ---------- 1. El plan ---------- */
   if (phase === 'plan') {
+    const ups = session.plan.filter((p) => adviceFor(p)?.status === 'subir').length;
     return (
       <div key="plan" className="enter text-tinta flex min-h-dvh flex-col px-[22px] pt-5 pb-9">
         <a href="/hoy" className="flex items-center gap-2 font-bold">
@@ -270,6 +289,8 @@ export function WorkoutScreen() {
           {session.plan.map((p, i) => {
             const last = bestSet(lastPerformance(p.exerciseId, history));
             const e = exercise(p.exerciseId);
+            const advice = adviceFor(p);
+            const up = advice?.status === 'subir' ? advice : null;
             return (
               <li key={p.exerciseId + i} className="row-line gap-3 py-2 text-[15px]">
                 <span className="flex min-w-0 items-center gap-3">
@@ -279,14 +300,23 @@ export function WorkoutScreen() {
                 </span>
                 <span className="shrink-0">
                   {p.sets} × {repsLabel(p.reps)}
-                  {last && ` · ${weightLabel(last.weightKg, e?.equipment === 'cuerpo')} kg`}
+                  {up ? (
+                    <b className="bg-tinta text-senal ml-1.5 rounded-full px-2 py-0.5 text-[13px]">
+                      ↑ {kg(up.to)} kg
+                    </b>
+                  ) : (
+                    last && ` · ${weightLabel(last.weightKg, e?.equipment === 'cuerpo')} kg`
+                  )}
                 </span>
               </li>
             );
           })}
         </ol>
         <p className="mt-4 text-sm opacity-75">
-          Los pesos son los de tu última vez. Los ajustás en cada serie.
+          {ups > 0
+            ? `Hoy te toca subir en ${ups === 1 ? '1 ejercicio' : `${ups} ejercicios`} (↑). El resto, con el peso de tu última vez.`
+            : 'Los pesos son los de tu última vez.'}{' '}
+          Los ajustás en cada serie.
           {redoing && ' Cuando lo termines, reemplaza al que ya hiciste hoy.'}
         </p>
         <button className="btn bg-tinta text-senal mt-auto" onClick={start}>
@@ -379,6 +409,7 @@ export function WorkoutScreen() {
             {planned.sets} series de {repsLabel(planned.reps)}
             {last.length > 0 && ` · la última vez ${weightLabel(bestSet(last)!.weightKg, body)} kg`}
           </p>
+          <ProgressionNote advice={adviceFor(planned)} planned={planned} className="mt-4" />
           <ExercisePhoto exercise={current} className="mt-5 max-h-[34dvh]" />
         </div>
         <div className="mt-auto flex flex-col gap-3 px-[22px] pt-8">
@@ -450,6 +481,7 @@ export function WorkoutScreen() {
   /* ---------- 3. Cargar serie ---------- */
   const lastTime = lastPerformance(planned.exerciseId, history, session.id);
   const prevSet = lastTime[cursor.set] ?? lastTime.at(-1);
+  const advice = adviceFor(planned);
   const weightText = body ? weightLabel(draft.weight, true) : kg(draft.weight);
   const size = weightText.length <= 2 ? 150 : weightText.length === 3 ? 124 : 100;
   return (
@@ -469,6 +501,11 @@ export function WorkoutScreen() {
               ? `La última vez: ${weightLabel(prevSet.weightKg, body)} × ${prevSet.reps}`
               : 'Primera vez: arrancá cómodo.'}
           </p>
+          {advice?.status === 'subir' && (
+            <p className="mt-1 text-[15px] font-bold">
+              Te toca subir: {kg(advice.from)} → {kg(advice.to)} kg
+            </p>
+          )}
         </div>
       </div>
       <div className="mt-6 text-center">
