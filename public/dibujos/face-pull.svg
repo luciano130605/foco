@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>Jalón a la cara</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Máquina: polea a la altura de la cara -->
+    <path d="M60 284 H340" stroke="#b9b9b1" stroke-width="8"/>
+    <path d="M320 284 V24" stroke="#b9b9b1" stroke-width="8"/>
+    <path d="M320 84 H300" stroke="#b9b9b1" stroke-width="8"/>
+    <circle cx="292" cy="84" r="10" fill="#f4f4f0" stroke="#8a8a82" stroke-width="5"/>
+    <!-- Cable -->
+    <path d="M282 86 L216 82" stroke="#8a8a82" stroke-width="3"/>
+    <!-- Pierna de atrás -->
+    <path d="M170 196 L160 238 L156 276 H176" stroke="#6b6b64" stroke-width="20"/>
+    <!-- Pierna de adelante -->
+    <path d="M174 196 L190 238 L196 276 H216" stroke="#111" stroke-width="20"/>
+    <!-- Torso -->
+    <path d="M172 196 L178 116" stroke="#111" stroke-width="34"/>
+    <!-- Brazo: codo alto y abierto, manos a la cara -->
+    <path d="M176 120 L140 104 L210 82" stroke="#f4f4f0" stroke-width="24"/>
+    <path d="M176 120 L140 104 L210 82" stroke="#111" stroke-width="16"/>
+    <!-- Hombro de atrás -->
+    <path d="M168 114 L150 108" stroke="#ff5a36" stroke-width="9"/>
+    <circle cx="184" cy="82" r="22" fill="#f4f4f0"/>
+    <!-- Cabeza -->
+    <circle cx="184" cy="82" r="18" fill="#111"/>
+    <rect x="208" y="72" width="12" height="20" rx="3" fill="#3a3a36"/>
+    <!-- Flecha del movimiento -->
+    <g stroke="#ff5a36" stroke-width="6">
+      <path d="M276 120 H236"/>
+      <path d="M246 110 L234 120 L246 130"/>
+    </g>
+
+  </g>
+</svg>

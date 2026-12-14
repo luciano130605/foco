@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>Elevación de pantorrillas en hack</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Máquina hack: base y respaldo inclinado -->
+    <path d="M60 284 H340" stroke="#b9b9b1" stroke-width="8"/>
+    <path d="M196 284 L150 84" stroke="#8a8a82" stroke-width="6"/>
+    <!-- Respaldo -->
+    <path d="M190 204 L168 112" stroke="#b9b9b1" stroke-width="18"/>
+    <rect x="214" y="262" width="60" height="14" rx="4" fill="#b9b9b1"/>
+    <!-- Piernas rectas, en puntas de pie -->
+    <path d="M216 196 L236 246 L258 264" stroke="#111" stroke-width="22"/>
+    <!-- Torso, contra el respaldo -->
+    <path d="M216 196 L196 110" stroke="#111" stroke-width="34"/>
+    <!-- Apoyo de hombros -->
+    <path d="M180 100 L214 106" stroke="#b9b9b1" stroke-width="14"/>
+    <!-- Cabeza -->
+    <circle cx="188" cy="74" r="18" fill="#111"/>
+    <!-- Brazo, agarrado de la manija -->
+    <path d="M202 116 L210 150 L200 170" stroke="#f4f4f0" stroke-width="22"/>
+    <path d="M202 116 L210 150 L200 170" stroke="#111" stroke-width="14"/>
+    <rect x="190" y="164" width="14" height="10" rx="3" fill="#3a3a36"/>
+    <!-- Pantorrilla -->
+    <path d="M226 220 C230 230 232 236 234 242" stroke="#ff5a36" stroke-width="9"/>
+    <!-- Flecha del movimiento -->
+    <g stroke="#ff5a36" stroke-width="6">
+      <path d="M288 250 V206"/>
+      <path d="M278 216 L288 204 L298 216"/>
+    </g>
+
+  </g>
+</svg>

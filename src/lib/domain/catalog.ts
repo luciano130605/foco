@@ -127,6 +127,11 @@ export const FALLBACK_EXERCISES: readonly Exercise[] = [
 export const OWN_IMAGES: Readonly<Record<string, string>> = {
   'wger-355': '/dibujos/jalon-al-pecho.svg',
   'wger-1493': '/dibujos/bayesian-curl.svg',
+  'wger-148': '/dibujos/pantorrillas-hack.svg',
+  'wger-660': '/dibujos/triceps-polea-barra.svg',
+  'wger-803': '/dibujos/triceps-polea-una-mano.svg',
+  'wger-222': '/dibujos/face-pull.svg',
+  'wger-173': '/dibujos/crunch-polea.svg',
 };
 
 /** El ejercicio con su dibujo propio, si no trae foto y tenemos uno. */

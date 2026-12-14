@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>Extensión de tríceps en polea con barra</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Máquina: polea alta adelante -->
+    <path d="M80 284 H340" stroke="#b9b9b1" stroke-width="8"/>
+    <path d="M320 284 V24 H262" stroke="#b9b9b1" stroke-width="8"/>
+    <circle cx="262" cy="32" r="10" fill="#f4f4f0" stroke="#8a8a82" stroke-width="5"/>
+    <!-- Cable -->
+    <path d="M262 42 L246 186" stroke="#8a8a82" stroke-width="3"/>
+    <!-- Barra -->
+    <path d="M222 196 L264 182" stroke="#3a3a36" stroke-width="9"/>
+    <!-- Pierna de atrás -->
+    <path d="M196 196 L204 240 L206 276 H226" stroke="#6b6b64" stroke-width="20"/>
+    <!-- Pierna de adelante -->
+    <path d="M200 196 L196 238 L196 276 H216" stroke="#111" stroke-width="20"/>
+    <!-- Torso -->
+    <path d="M200 196 L208 116" stroke="#111" stroke-width="34"/>
+    <!-- Cabeza -->
+    <circle cx="214" cy="82" r="18" fill="#111"/>
+    <!-- Brazo: el codo queda pegado al cuerpo -->
+    <path d="M210 120 L202 164 L240 190" stroke="#f4f4f0" stroke-width="24"/>
+    <path d="M210 120 L202 164 L240 190" stroke="#111" stroke-width="16"/>
+    <!-- Tríceps -->
+    <path d="M200 126 C196 138 196 150 200 160" stroke="#ff5a36" stroke-width="8"/>
+    <!-- Flecha del movimiento -->
+    <g stroke="#ff5a36" stroke-width="6">
+      <path d="M286 120 V170"/>
+      <path d="M276 160 L286 172 L296 160"/>
+    </g>
+
+  </g>
+</svg>

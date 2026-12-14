@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>Encogimientos abdominales en polea</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Máquina: polea alta adelante -->
+    <path d="M40 284 H360" stroke="#b9b9b1" stroke-width="8"/>
+    <path d="M330 284 V24 H272" stroke="#b9b9b1" stroke-width="8"/>
+    <circle cx="272" cy="32" r="10" fill="#f4f4f0" stroke="#8a8a82" stroke-width="5"/>
+    <!-- Cable -->
+    <path d="M272 42 L226 152" stroke="#8a8a82" stroke-width="3"/>
+    <!-- Muslo (de rodillas) -->
+    <path d="M150 272 L172 202" stroke="#111" stroke-width="22"/>
+    <!-- Pierna, apoyada en el piso -->
+    <path d="M150 272 H96" stroke="#111" stroke-width="20"/>
+    <!-- Torso, enrollado hacia abajo -->
+    <path d="M172 202 C192 168 214 160 226 170" stroke="#111" stroke-width="34"/>
+    <!-- Abdominales -->
+    <path d="M184 186 C196 172 208 166 218 168" stroke="#ff5a36" stroke-width="10"/>
+    <!-- Cabeza -->
+    <circle cx="232" cy="196" r="18" fill="#111"/>
+    <!-- Brazos: la soga queda al lado de la cabeza -->
+    <path d="M212 164 L240 172 L232 176" stroke="#f4f4f0" stroke-width="23"/>
+    <path d="M212 164 L240 172 L232 176" stroke="#111" stroke-width="15"/>
+    <rect x="222" y="160" width="12" height="20" rx="3" fill="#3a3a36"/>
+    <!-- Flecha del movimiento -->
+    <g stroke="#ff5a36" stroke-width="6">
+      <path d="M282 150 C290 176 282 204 262 220"/>
+      <path d="M262 204 L260 222 L278 224"/>
+    </g>
+
+  </g>
+</svg>
